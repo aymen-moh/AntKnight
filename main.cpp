@@ -35,6 +35,12 @@ bool quit = false;
 
 //////////////////////////////// floats
 float y_vel = 0;
+Vector2 anchor_point = {0.0f, 0.0f};
+
+
+
+
+
 struct move {
     float start, end, time;
     float elapsed = 0;
@@ -76,7 +82,6 @@ struct anima{
 
 struct Player{
     Rectangle player;
-    Rectangle hitbox;
     float speed = 240;
     float jump_vel = 800;
     float y_vel;
@@ -105,11 +110,10 @@ bool hovered(Vector2 mouse, Rectangle rect){
     else return false;
 }
 
-void move_player(){
+void move_player(Player& player){
     static anima player_idle_anima = {4, 0.25};
-    static anima player_running_anima = {4, 0.1};
     float ft = GetFrameTime();
-    static bool direction = true;
+    static bool direction = false;
     if(IsKeyUp(KEY_A) and IsKeyUp(KEY_D) or IsKeyDown(KEY_A) and IsKeyDown(KEY_D)) player_state = idle;
     if(y_vel == 0) if(IsKeyPressed(KEY_SPACE)) y_vel = player.jump_vel * ft;
     player.player.y -= y_vel;
@@ -190,6 +194,9 @@ void draw_joystick(Vector2 Position){
                 knob_can_move = true;
             }
             DrawText(std::to_string(distance).c_str(), 100, 100, 24, BLACK);
+            anchor_point = Position - (knob - Position);
+
+
         }
         else{
             drag = false;
@@ -273,7 +280,7 @@ int main(int argc, char* argv[]){
     Rectangle menu_button_rect = {425, 250, 64, 64};
     Rectangle logor = {100, 60, 760, 150};
 
-    player.player = {width / 2, height / 2, 96, 96};
+    player.player = {75, 100, 48, 48};
 
     move play_button_move = {1060, 500, 1.5};
     move quit_button_move = {-100, 350, 1.5};
@@ -291,7 +298,7 @@ int main(int argc, char* argv[]){
         Vector2 mouse_pos = GetMousePosition();
         float ft = GetFrameTime();
         bool left_click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
-        player.hitbox = {player.player.x + 39, player.player.y + 14, 20, 85};
+        Vector2 player_center = {player.player.x + player.player.width / 2, player.player.y + player.player.height / 2};
         //////////////////////////
         BeginDrawing();
         //////////////////////////
@@ -319,13 +326,14 @@ int main(int argc, char* argv[]){
             }
             case game: {
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
-                move_player();
+                move_player(player);
                 draw_joystick({width/2, height/2});
                 break;
             }
         };
         
-        DrawRectangleLines(player.hitbox.x, player.hitbox.y, player.hitbox.width, player.hitbox.height, RED);
+        DrawRectangleLines(player.player.x, player.player.y, player.player.width, player.player.height, LIME);
+        DrawRectangleV(player_center, {3, 3}, MAGENTA);
         if(IsCursorOnScreen())DrawCircle(mouse_pos.x, mouse_pos.y, 30, TRANSPARENT_WHITE);
         //////////////////////////
 
