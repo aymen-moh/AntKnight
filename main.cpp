@@ -27,6 +27,7 @@ Texture2D lvlbg_texture;
 Texture2D logo;
 
 Texture2D player_idle;
+Texture2D player_aiming;
 
 /////////////////////////////// COLORS
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
@@ -91,7 +92,7 @@ Player player;
 ///////////////////////////////
 enum PlayerState{
     idle,
-    running
+    aiming
 };
 PlayerState player_state;
 enum Gamestate{
@@ -111,10 +112,9 @@ bool hovered(Vector2 mouse, Rectangle rect){
 }
 
 void move_player(Player& player){
-    static anima player_idle_anima = {4, 0.25};
+    static anima player_idle_anima = {4, 0.2};
     float ft = GetFrameTime();
     static bool direction = false;
-    if(IsKeyUp(KEY_A) and IsKeyUp(KEY_D) or IsKeyDown(KEY_A) and IsKeyDown(KEY_D)) player_state = idle;
     if(y_vel == 0) if(IsKeyPressed(KEY_SPACE)) y_vel = player.jump_vel * ft;
     player.player.y -= y_vel;
 
@@ -126,6 +126,10 @@ void move_player(Player& player){
     switch(player_state){
         case idle: {
             DrawTexturePro(player_idle, player_idle_anima.anim(player_idle), player.player, {0, 0}, 0, WHITE);
+            break;
+        }
+        case aiming: {
+            DrawTexturePro(player_aiming, {0, 0, 16, 16}, player.player, {0, 0}, 0, WHITE);
             break;
         }
     }
@@ -165,6 +169,7 @@ void move_player(Player& player){
 void draw_joystick(Vector2 Position){
     Vector2 mp = GetMousePosition();
     Vector2 md = GetMouseDelta();
+    
     static bool knob_can_move;
     static bool drag = false;
     static bool knob_released = false;
@@ -175,9 +180,14 @@ void draw_joystick(Vector2 Position){
     Color c001 = {40, 40, 40, 40};
     move mknobx = {knob.x, Position.x, 0.03};
     move mknoby = {knob.y, Position.y, 0.03};
+    Vector2 offset = knob - Position;
+    Vector2 p_center = {player.player.x + player.player.width / 2, player.player.y + player.player.height / 2};
     DrawCircleV(Position, 50, c001);
     DrawCircleV({knob.x, knob.y}, 18, c002);
     DrawCircleV(Position - (knob - Position), 5, MAGENTA);
+    DrawCircleV(p_center + offset, 5, MAGENTA);
+    
+    
     if(IsMouseButtonDown(MOUSE_BUTTON_LEFT) and CheckCollisionPointCircle(mp, knob, 18) and !drag){
         if (distance < 50) knob = mp;
         drag = true;
@@ -185,7 +195,7 @@ void draw_joystick(Vector2 Position){
     if(drag){
         if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
             distance = Vector2Distance(knob + md, Position);
-            
+            player_state = aiming;
             if(distance < 50){
                 knob += md;
             }
@@ -195,12 +205,14 @@ void draw_joystick(Vector2 Position){
             }
             DrawText(std::to_string(distance).c_str(), 100, 100, 24, BLACK);
             anchor_point = Position - (knob - Position);
+        
 
 
         }
         else{
             drag = false;
             knob_released = true;
+            player_state = idle;
         }
     }
     else{
@@ -257,6 +269,7 @@ int main(int argc, char* argv[]){
     ////////////////////////////VARIABLES////////////////////////////////////
     
     gameState = main_menu;
+    player_state = idle;
     int width = 960; int height = 540; std::string window_name = "AntKnight";
     SetExitKey(KEY_F2);
     InitWindow(width, height, window_name.c_str());
@@ -275,6 +288,8 @@ int main(int argc, char* argv[]){
     bg_lvl = LoadTexture("Assets/Texture/textures/lvl_bg.png"); 
 
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
+    player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
+
     Rectangle play_button_rect = {500, 250, 64, 64};
     Rectangle quit_button_rect = {350, 250, 64, 64};
     Rectangle menu_button_rect = {425, 250, 64, 64};
