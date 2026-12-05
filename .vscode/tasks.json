@@ -1,0 +1,36 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "shell",
+            "label": "Build AntKnight",
+            "command": "F:/msys64/ucrt64/bin/g++.exe",
+            "args": [
+                "-g",
+                "*.cpp",
+                "-o",
+                "${workspaceFolder}/main.exe",
+                "-IF:/msys64/ucrt64/include",
+                "-LF:/msys64/ucrt64/lib",
+                "-lraylib",
+                "-lopengl32",
+                "-lgdi32",
+                "-lwinmm"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "F:\\msys64\\ucrt64\\bin;${env:PATH}"
+                }
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "Compiles AntKnight with UCRT64 g++ and Raylib"
+        }
+    ]
+}
