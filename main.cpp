@@ -25,7 +25,7 @@ Texture2D menu_button;
 Texture2D menu_button_h;
 Texture2D lvlbg_texture;
 Texture2D logo;
-
+Texture2D bow;
 Texture2D player_idle;
 Texture2D player_aiming;
 
@@ -33,6 +33,8 @@ Texture2D player_aiming;
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
 /////////////////////////////// Booleans
 bool quit = false;
+bool dragging = false;
+bool can_drag = false;
 
 //////////////////////////////// floats
 float y_vel = 0;
@@ -123,6 +125,7 @@ void move_player(Player& player){
     
     DrawRectangle(0, 500, 960, 40, GREEN);
     DrawRectangle(0, 510, 960, 40, LIME);
+    
     switch(player_state){
         case idle: {
             DrawTexturePro(player_idle, player_idle_anima.anim(player_idle), player.player, {0, 0}, 0, WHITE);
@@ -130,6 +133,12 @@ void move_player(Player& player){
         }
         case aiming: {
             DrawTexturePro(player_aiming, {0, 0, 16, 16}, player.player, {0, 0}, 0, WHITE);
+            Vector2 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
+            Vector2 aim = Vector2Subtract(anchor_point, {480, 270});
+            float angle = Vector2Angle({1, 0}, aim);
+            angle = angle * RAD2DEG;
+            
+            DrawTexturePro(bow, {0, 0, 32, 32}, {p_center.x, p_center.y, 32, 32}, {1, 15}, angle, WHITE);
             break;
         }
     }
@@ -285,7 +294,8 @@ int main(int argc, char* argv[]){
     menu_button = LoadTexture("Assets/Texture/gui/menu_button.png");
     menu_button_h = LoadTexture("Assets/Texture/gui/menu_button_h.png");
     logo = LoadTexture("Assets/Texture/gui/logo.png");
-    bg_lvl = LoadTexture("Assets/Texture/textures/lvl_bg.png"); 
+    bg_lvl = LoadTexture("Assets/Texture/textures/lvl_bg.png");
+    bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
 
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
