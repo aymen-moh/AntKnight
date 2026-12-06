@@ -5,6 +5,8 @@
 #include <raymath.h>
 #include "reasings.h"
 
+
+
 struct block{
     Rectangle rect;
 };
@@ -26,6 +28,12 @@ Texture2D menu_button_h;
 Texture2D lvlbg_texture;
 Texture2D logo;
 Texture2D bow;
+Texture2D bowA;
+Texture2D bowB;
+Texture2D bowC;
+Texture2D bowD;
+
+
 Texture2D player_idle;
 Texture2D player_aiming;
 
@@ -35,15 +43,35 @@ const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
 bool quit = false;
 bool dragging = false;
 bool can_drag = false;
-
+bool bow1_loaded = false;
 //////////////////////////////// floats
 float y_vel = 0;
+float distance = 0;
 Vector2 anchor_point = {0.0f, 0.0f};
+int current_bow = 0;
 
-
-
-
-
+void load_bow (int bow_num){
+    switch(bow_num){
+        case 0: {
+            bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
+            bowA = LoadTexture("Assets/Texture/bows/bow1/bowA.png");
+            bowB = LoadTexture("Assets/Texture/bows/bow1/bowB.png");
+            bowC = LoadTexture("Assets/Texture/bows/bow1/bowC.png");
+            bowD = LoadTexture("Assets/Texture/bows/bow1/bowD.png");
+        }
+    }
+}
+void unload_bow (int bow_num){
+    switch(bow_num){
+        case 0: {
+            UnloadTexture(bow);
+            UnloadTexture(bowA);
+            UnloadTexture(bowB);
+            UnloadTexture(bowC);
+            UnloadTexture(bowD);
+        }
+    }
+}
 struct move {
     float start, end, time;
     float elapsed = 0;
@@ -131,49 +159,21 @@ void move_player(Player& player){
             DrawTexturePro(player_idle, player_idle_anima.anim(player_idle), player.player, {0, 0}, 0, WHITE);
             break;
         }
-        case aiming: {
+        case aiming:  {
+            float power = distance;
             DrawTexturePro(player_aiming, {0, 0, 16, 16}, player.player, {0, 0}, 0, WHITE);
             Vector2 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
             Vector2 aim = Vector2Subtract(anchor_point, {480, 270});
             float angle = Vector2Angle({1, 0}, aim);
-            angle = angle * RAD2DEG;
+            angle = angle * RAD2DEG + 50;
+            angle = Clamp(angle, -30, 90);
+            Texture2D current_bow = power < 12.5 ? bowA : power < 25 ? bowB : power < 37.5 ? bowC : power < 59 ? bowD : bow;
+            DrawTexturePro(current_bow, {0, 0, 32, 32}, {p_center.x, p_center.y - 20, 48, 48}, {1, 16}, angle, WHITE);
             
-            DrawTexturePro(bow, {0, 0, 32, 32}, {p_center.x, p_center.y, 32, 32}, {1, 15}, angle, WHITE);
             break;
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 void draw_joystick(Vector2 Position){
     Vector2 mp = GetMousePosition();
@@ -183,7 +183,7 @@ void draw_joystick(Vector2 Position){
     static bool drag = false;
     static bool knob_released = false;
     float new_knob_distance = Vector2Distance(mp, Position);
-    float distance = 0;
+    
     static Vector2 knob = Position;
     Color c002 = {60, 60, 60, 25};
     Color c001 = {40, 40, 40, 40};
@@ -236,42 +236,6 @@ void draw_joystick(Vector2 Position){
     
 
 } // i am trying to figure out a way to add bow aiming, i have changed my mind about the style of gameplay.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 int main(int argc, char* argv[]){
@@ -330,6 +294,10 @@ int main(int argc, char* argv[]){
         switch(gameState){
             
             case main_menu: {
+                if(bow1_loaded){
+                    unload_bow(current_bow);
+                    bow1_loaded = false;
+                }
                 ClearBackground(BLACK);
                 Texture2D current_quit = hovered(mouse_pos, quit_button_rect) ? quit_button_h : quit_button;
                 Texture2D current_play = hovered(mouse_pos, play_button_rect) ? play_button_h : play_button;
@@ -350,6 +318,10 @@ int main(int argc, char* argv[]){
                 break;
             }
             case game: {
+                if(!bow1_loaded){
+                    load_bow(current_bow);
+                    bow1_loaded = true;
+                }
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 move_player(player);
                 draw_joystick({width/2, height/2});
