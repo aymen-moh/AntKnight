@@ -32,6 +32,7 @@ Texture2D bowA;
 Texture2D bowB;
 Texture2D bowC;
 Texture2D bowD;
+Texture2D arrow;
 
 
 Texture2D player_idle;
@@ -73,7 +74,7 @@ void unload_bow (int bow_num){
     }
 }
 struct move {
-    float start, end, time;
+    float start, end, time, elapsation;
     float elapsed = 0;
     bool playing = true;
     
@@ -84,7 +85,7 @@ struct move {
             
         }
         float t = elapsed / time;
-        return EaseCubicInOut(elapsed, start, end - start, time);
+        if (elapsation == 0) return (elapsed, start, end - start, time);
     }
 };
 
@@ -169,6 +170,7 @@ void move_player(Player& player){
             angle = Clamp(angle, -30, 90);
             Texture2D current_bow = power < 12.5 ? bowA : power < 25 ? bowB : power < 37.5 ? bowC : power < 59 ? bowD : bow;
             DrawTexturePro(current_bow, {0, 0, 32, 32}, {p_center.x, p_center.y - 20, 48, 48}, {1, 16}, angle, WHITE);
+            
             
             break;
         }
@@ -260,6 +262,7 @@ int main(int argc, char* argv[]){
     logo = LoadTexture("Assets/Texture/gui/logo.png");
     bg_lvl = LoadTexture("Assets/Texture/textures/lvl_bg.png");
     bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
+    arrow = LoadTexture("Assets/Texture/bows/bow1/arrow.png");
 
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
@@ -271,9 +274,9 @@ int main(int argc, char* argv[]){
 
     player.player = {75, 100, 48, 48};
 
-    move play_button_move = {1060, 500, 1.5};
-    move quit_button_move = {-100, 350, 1.5};
-    move menu_button_move = {600, 250, 1.5};
+    move play_button_move = {1060, 500, 1.5, 1};
+    move quit_button_move = {-100, 350, 1.5, 2};
+    move menu_button_move = {600, 250, 1.5, 3};
     move mm_logo = {-100, 50, 1};
 
     anima x2f_1_1 = {2, 0.5};
