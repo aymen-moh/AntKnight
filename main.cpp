@@ -85,7 +85,35 @@ struct move {
             
         }
         float t = elapsed / time;
-        if (elapsation == 0) return (elapsed, start, end - start, time);
+        if (elapsation == 0) return EaseLinearNone(elapsed, start, end - start, time);
+        if (elapsation == 1) return EaseBackIn(elapsed, start, end - start, time);
+        if (elapsation == 2) return EaseBackOut(elapsed, start, end - start, time);
+        if (elapsation == 3) return EaseBackInOut(elapsed, start, end - start, time);
+        if (elapsation == 4) return EaseLinearIn(elapsed, start, end - start, time);
+        if (elapsation == 5) return EaseLinearOut(elapsed, start, end - start, time);
+        if (elapsation == 6) return EaseLinearInOut(elapsed, start, end - start, time);
+        if (elapsation == 7) return EaseCircIn(elapsed, start, end - start, time);
+        if (elapsation == 8) return EaseCircOut(elapsed, start, end - start, time);
+        if (elapsation == 9) return EaseCircInOut(elapsed, start, end - start, time);
+        if (elapsation == 10) return EaseBounceIn(elapsed, start, end - start, time);
+        if (elapsation == 11) return EaseBounceInOut(elapsed, start, end - start, time);
+        if (elapsation == 12) return EaseBounceOut(elapsed, start, end - start, time);
+        if (elapsation == 13) return EaseQuadIn(elapsed, start, end - start, time);
+        if (elapsation == 14) return EaseQuadInOut(elapsed, start, end - start, time);
+        if (elapsation == 15) return EaseQuadOut(elapsed, start, end - start, time);
+        if (elapsation == 16) return EaseCubicIn(elapsed, start, end - start, time);
+        if (elapsation == 17) return EaseCubicInOut(elapsed, start, end - start, time);
+        if (elapsation == 18) return EaseCubicOut(elapsed, start, end - start, time);
+        if (elapsation == 19) return EaseElasticIn(elapsed, start, end - start, time);
+        if (elapsation == 20) return EaseElasticInOut(elapsed, start, end - start, time);
+        if (elapsation == 21) return EaseElasticInOut(elapsed, start, end - start, time);
+        if (elapsation == 22) return EaseExpoIn(elapsed, start, end - start, time);
+        if (elapsation == 23) return EaseExpoInOut(elapsed, start, end - start, time);
+        if (elapsation == 24) return EaseExpoOut(elapsed, start, end - start, time);
+        if (elapsation == 25) return EaseSineIn(elapsed, start, end - start, time);
+        if (elapsation == 25) return EaseSineInOut(elapsed, start, end - start, time);
+        if (elapsation == 26) return EaseSineOut(elapsed, start, end - start, time);
+
     }
 };
 
@@ -168,9 +196,11 @@ void move_player(Player& player){
             float angle = Vector2Angle({1, 0}, aim);
             angle = angle * RAD2DEG + 50;
             angle = Clamp(angle, -30, 90);
+            int power_level =  power < 12.5 ? 1 : power < 25 ? 2 : power < 37.5 ? 3 : power < 59 ? 4 : 0 ;
             Texture2D current_bow = power < 12.5 ? bowA : power < 25 ? bowB : power < 37.5 ? bowC : power < 59 ? bowD : bow;
             DrawTexturePro(current_bow, {0, 0, 32, 32}, {p_center.x, p_center.y - 20, 48, 48}, {1, 16}, angle, WHITE);
-            
+            Vector2 arrow = power_level == 4 ? {1, } :
+            DrawTexturePro(arrow, {0, 0, 16, 16}, {p_center.x, p_center.y - 20, 48, 48}, {1.0f + power_level * 3.0f, 14.0f - power_level * 2.0f}, angle, WHITE);
             
             break;
         }
@@ -273,10 +303,10 @@ int main(int argc, char* argv[]){
     Rectangle logor = {100, 60, 760, 150};
 
     player.player = {75, 100, 48, 48};
-
-    move play_button_move = {1060, 500, 1.5, 1};
-    move quit_button_move = {-100, 350, 1.5, 2};
-    move menu_button_move = {600, 250, 1.5, 3};
+    int RandomEl = GetRandomValue(1, 26);
+    move play_button_move = {1060, 500, 1.5, RandomEl};
+    move quit_button_move = {-100, 350, 1.5, RandomEl};
+    move menu_button_move = {600, 250, 1.5, RandomEl};
     move mm_logo = {-100, 50, 1};
 
     anima x2f_1_1 = {2, 0.5};
