@@ -199,8 +199,8 @@ void move_player(Player& player){
             int power_level =  power < 12.5 ? 1 : power < 25 ? 2 : power < 37.5 ? 3 : power < 59 ? 4 : 0 ;
             Texture2D current_bow = power < 12.5 ? bowA : power < 25 ? bowB : power < 37.5 ? bowC : power < 59 ? bowD : bow;
             DrawTexturePro(current_bow, {0, 0, 32, 32}, {p_center.x, p_center.y - 20, 48, 48}, {1, 16}, angle, WHITE);
-            Vector2 arrow = power_level == 4 ? {1, } :
-            DrawTexturePro(arrow, {0, 0, 16, 16}, {p_center.x, p_center.y - 20, 48, 48}, {1.0f + power_level * 3.0f, 14.0f - power_level * 2.0f}, angle, WHITE);
+            Vector2 arrow_pull = power_level == 4 ? Vector2{1, 16} : power_level == 3 ? Vector2{-3, 20} : power_level == 2 ? Vector2{-6, 24} : power_level == 1 ? Vector2{-8, 26} : Vector2{0, 0};
+            DrawTexturePro(arrow, {0, 0, 16, 16}, {p_center.x, p_center.y - 20, 48, 48}, arrow_pull, angle, WHITE);
             
             break;
         }
