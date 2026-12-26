@@ -48,7 +48,7 @@ Texture2D bowC;
 Texture2D bowD;
 Texture2D arrow;
 Texture2D heart;
-
+Texture2D enemy;
 Texture2D player_idle;
 Texture2D player_aiming;
 
@@ -80,11 +80,43 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
     float spawn_rate = 7 - difficulty;
     static bool spawned = false;
     int mobcap = difficulty * 4;
+    static float timer = 0;
+    timer += ft;
+    if(timer > spawn_rate){
+        timer = 0;
+        spawned = false;
+    }
     int mobs = enemies.size();
     if (!spawned and mobs < mobcap){
-        Rectangle enemyr = {GetRandomValue(30, 930), GetRandomValue(50, 540), 10, 50};
-        enemies.push_back({enemyr, 70, 33, true, 5- difficulty})
-    }
+        Rectangle enemyr = {(float)GetRandomValue(30, 930), (float)GetRandomValue(50, 540), 48.0f, 72.0f};
+        enemies.push_back({enemyr, 70, 33, true, 5.0f - difficulty});
+        spawned = true;
+    }   
+}
+
+void enemy_processes(){
+    static anima enemy_fire = {3, 0.2};
+
+    for(int i = (int)enemies.size() - 1; i >= 0; i--){
+        enum Enemy_state{
+            idle,
+            shooting
+
+        };
+        Enemy_state enemy_state;
+        
+        float timer = 0;
+        static bool shot;
+        timer += ft;
+        if(timer > enemies[i].firing_rate){timer = 0; enemy_state = shooting;} else{player_state=idle}
+        
+        switch(enemy_state){
+            case idle:{
+                DrawTexturePro(enemy, {0, 0, 96, 128}, enemies[i].pos, {0, 0}, 0, WHITE);
+            }
+        };
+        
+    }             
 }
 void arrow_physics() {
     
@@ -365,6 +397,8 @@ int main(int argc, char* argv[]){
     bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
     arrow = LoadTexture("Assets/Texture/bows/bow1/arrow.png");
     heart = LoadTexture("Assets/Texture/gui/heart.png");
+    enemy = LoadTexture("Assets/Texture/entities/enemies/enemy1.png");
+
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
 
@@ -432,7 +466,7 @@ int main(int argc, char* argv[]){
 
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 arrow_physics();
-                DrawTexturePro(heart, {1, 0, 15, 16}, {20, 20, 32, 32}, {0, 0}, 0, WHITE);
+                DrawTexturePro(heart, {1, 0, 15, 16}, {20, 17, 42, 42}, {0, 0}, 0, WHITE);
                 DrawRectangleRounded({67, 23, 206, 27}, 0.1, 2, BLACK);
                 DrawRectangle(70, 26, 200, 20, VDR);
                 DrawRectangle(70, 26, player.hp * 2, 10, NRR);
@@ -446,7 +480,9 @@ int main(int argc, char* argv[]){
                 draw_joystickk(joystick);
                 if (debug) DrawText(std::to_string(player_state).c_str(), 130, 130, 24, RED);
                 if (debug) DrawText(std::to_string(arrows.size()).c_str(), 130, 170, 24, RED);
+                if (debug) DrawText(std::to_string(enemies.size()).c_str(), 130, 190, 24, RED);
                 if (debug) DrawText(std::to_string(angle).c_str(), 130, 150, 24, RED);
+                
                 break;
             }
         };
@@ -455,7 +491,8 @@ int main(int argc, char* argv[]){
         DrawRectangleV(player_center, {3, 3}, MAGENTA);
         if(IsCursorOnScreen())DrawCircle(mouse_pos.x, mouse_pos.y, 30, TRANSPARENT_WHITE);
         //////////////////////////
-
+        spawn_enemies(4, 33, 45);
+        enemy_processes();
         std::string mx = std::to_string((int)GetMousePosition().x);
         std::string my = std::to_string((int)GetMousePosition().y);
         DrawText(mx.c_str(), 50, 50, 28, BLACK);
