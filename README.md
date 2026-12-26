@@ -1,2 +1,2 @@
 # AntKnight
-# I will add better motion than last time and use hk skins for sprites, currently i am thinking of making Ghome of hollow knight but you're the bosses. the hardest part will be the charms and hall of g's
+# nah i would've probably moved to another language or library

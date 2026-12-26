@@ -7,6 +7,10 @@
 
 
 
+struct Arrow  {
+    Vector2 pos;
+    Vector2 vel;
+};
 struct block{
     Rectangle rect;
 };
@@ -15,7 +19,8 @@ std::vector<block> lvl1{
     {0, 500, 960, 540},
     {900, 430, 60, 20}
 };
-
+///////////////////////////////
+std::vector<Arrow> arrows;
 /////////////////////////////// Textures
 Texture2D bg_sp_sheet;
 Texture2D play_button;
@@ -45,11 +50,32 @@ bool quit = false;
 bool dragging = false;
 bool can_drag = false;
 bool bow1_loaded = false;
+bool debug = true;
 //////////////////////////////// floats
 float y_vel = 0;
 float distance = 0;
+float angle;
+float arrow_speed;
+float ft;
 Vector2 anchor_point = {0.0f, 0.0f};
+Vector2 p_center;
 int current_bow = 0;
+int bow_power = 0;
+int entities = 0;
+
+void arrow_physics() {
+    float gravity = 600.0f;
+    for (int i = (int)arrows.size() - 1; i >= 0; i--){
+        arrows[i].vel.y += gravity * ft; 
+        entities += 1;
+        arrows[i].pos = Vector2Add(arrows[i].pos, Vector2Scale(arrows[i].vel, ft));
+        float arrow_rotation = atan2f(arrows[i].vel.y, arrows[i].vel.x) * RAD2DEG + 45;
+        DrawTexturePro(arrow, {0, 0, 16, 16}, {arrows[i].pos.x, arrows[i].pos.y, 48, 48}, {24, 24}, arrow_rotation, WHITE);
+        if (arrows[i].pos.y > 548 or arrows[i].pos.x > 1008) {arrows.erase(arrows.begin() + i);entities -= 1;}
+        
+    }
+}
+
 
 void load_bow (int bow_num){
     switch(bow_num){
@@ -151,11 +177,12 @@ Player player;
 ///////////////////////////////
 enum PlayerState{
     idle,
-    aiming
+    aiming,
+    JUST_SHOT
 };
 PlayerState player_state;
 enum Gamestate{
-    main_menu,
+    main_menu, 
     game
 };
 Gamestate gameState;
@@ -163,7 +190,6 @@ Gamestate gameState;
 Rectangle next_frame(Texture2D sheet, int frames){
     return {(float)sheet.width / frames, 0, sheet.width / frames, sheet.height};
 }
-
 
 bool hovered(Vector2 mouse, Rectangle rect){
     if (CheckCollisionPointRec(mouse, rect)) return true;
@@ -180,7 +206,7 @@ void move_player(Player& player){
     if(!CheckCollisionRecs(player.player, {0, 510, 960, 40})) y_vel -= player.gravity * ft;
     else y_vel = 0;
     
-    DrawRectangle(0, 500, 960, 40, GREEN);
+     DrawRectangle(0, 500, 960, 40, GREEN);
     DrawRectangle(0, 510, 960, 40, LIME);
     
     switch(player_state){
@@ -190,19 +216,37 @@ void move_player(Player& player){
         }
         case aiming:  {
             float power = distance;
+            
             DrawTexturePro(player_aiming, {0, 0, 16, 16}, player.player, {0, 0}, 0, WHITE);
-            Vector2 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
+            
             Vector2 aim = Vector2Subtract(anchor_point, {480, 270});
-            float angle = Vector2Angle({1, 0}, aim);
+            angle = Vector2Angle({1, 0}, aim);
             angle = angle * RAD2DEG + 50;
             angle = Clamp(angle, -30, 90);
-            int power_level =  power < 12.5 ? 1 : power < 25 ? 2 : power < 37.5 ? 3 : power < 59 ? 4 : 0 ;
+            bow_power =  power < 12.5 ? 1 : power < 25 ? 2 : power < 37.5 ? 3 : power < 59 ? 4 : 0 ;
             Texture2D current_bow = power < 12.5 ? bowA : power < 25 ? bowB : power < 37.5 ? bowC : power < 59 ? bowD : bow;
             DrawTexturePro(current_bow, {0, 0, 32, 32}, {p_center.x, p_center.y - 20, 48, 48}, {1, 16}, angle, WHITE);
-            Vector2 arrow_pull = power_level == 4 ? Vector2{1, 16} : power_level == 3 ? Vector2{-3, 20} : power_level == 2 ? Vector2{-6, 24} : power_level == 1 ? Vector2{-8, 26} : Vector2{0, 0};
+            Vector2 arrow_pull = bow_power == 4 ? Vector2{1, 16} : bow_power == 3 ? Vector2{-3, 20} : bow_power == 2 ? Vector2{-6, 24} : bow_power == 1 ? Vector2{-8, 26} : Vector2{0, 0};
             DrawTexturePro(arrow, {0, 0, 16, 16}, {p_center.x, p_center.y - 20, 48, 48}, arrow_pull, angle, WHITE);
             
             break;
+        }
+        case JUST_SHOT: {
+            DrawTexturePro(player_idle, player_idle_anima.anim(player_idle), player.player, {0, 0}, 0, WHITE);
+            if (distance > 3.0f) {
+                Vector2 dir = Vector2Normalize(Vector2Subtract(anchor_point, {480, 270}));
+                dir.x = Clamp(dir.x, 0.17f, 1.0f);
+                dir.x = Clamp(dir.x, 0.98f, 0.64f);
+                dir = Vector2Normalize(dir);
+                if(distance > 50) distance = 50;
+                arrow_speed = distance * 21.0f;
+                Vector2 scaled = Vector2Scale(dir, arrow_speed);
+                arrows.push_back({{p_center.x, p_center.y - 20}, scaled});
+            }
+            
+            player_state = idle;
+
+            break; 
         }
     }
 }
@@ -253,7 +297,7 @@ void draw_joystick(Vector2 Position){
         else{
             drag = false;
             knob_released = true;
-            player_state = idle;
+            player_state = JUST_SHOT;
         }
     }
     else{
@@ -318,7 +362,7 @@ int main(int argc, char* argv[]){
     while(!WindowShouldClose() and !quit){
         ////////////////////////// Repeating variables
         Vector2 mouse_pos = GetMousePosition();
-        float ft = GetFrameTime();
+        ft = GetFrameTime();
         bool left_click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         Vector2 player_center = {player.player.x + player.player.width / 2, player.player.y + player.player.height / 2};
         //////////////////////////
@@ -355,9 +399,16 @@ int main(int argc, char* argv[]){
                     load_bow(current_bow);
                     bow1_loaded = true;
                 }
+                
+                p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
+
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
+                arrow_physics();
                 move_player(player);
                 draw_joystick({width/2, height/2});
+                if (debug) DrawText(std::to_string(player_state).c_str(), 130, 130, 24, RED);
+                if (debug) DrawText(std::to_string(arrows.size()).c_str(), 130, 170, 24, RED);
+                if (debug) DrawText(std::to_string(angle).c_str(), 130, 150, 24, RED);
                 break;
             }
         };
