@@ -5,11 +5,18 @@
 #include <raymath.h>
 #include "reasings.h"
 
-
+struct Enemy {
+    Rectangle pos;
+    int hp;
+    float damage;
+    bool is_archer;
+    float firing_rate;
+};
 
 struct Arrow  {
     Vector2 pos;
     Vector2 vel;
+    bool is_enemy;
 };
 struct block{
     Rectangle rect;
@@ -20,6 +27,8 @@ std::vector<block> lvl1{
     {900, 430, 60, 20}
 };
 ///////////////////////////////
+std::vector<Enemy> enemies;
+
 std::vector<Arrow> arrows;
 /////////////////////////////// Textures
 Texture2D bg_sp_sheet;
@@ -67,7 +76,16 @@ Vector2 joystick;
 int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
-
+void spawn_enemies(int difficulty, int player_damage, int player_health){
+    float spawn_rate = 7 - difficulty;
+    static bool spawned = false;
+    int mobcap = difficulty * 4;
+    int mobs = enemies.size();
+    if (!spawned and mobs < mobcap){
+        Rectangle enemyr = {GetRandomValue(30, 930), GetRandomValue(50, 540), 10, 50};
+        enemies.push_back({enemyr, 70, 33, true, 5- difficulty})
+    }
+}
 void arrow_physics() {
     
     float gravity = 600.0f;
@@ -249,7 +267,7 @@ void move_player(Player& player){
                 if(distance > 50) distance = 50;
                 arrow_speed = distance * 21.0f;
                 Vector2 scaled = Vector2Scale(dir, arrow_speed);
-                arrows.push_back({{p_center.x, p_center.y - 20}, scaled});
+                arrows.push_back({{p_center.x, p_center.y - 20}, scaled, false});
             }
             
             player_state = idle;
