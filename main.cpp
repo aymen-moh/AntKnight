@@ -38,19 +38,23 @@ Texture2D bowB;
 Texture2D bowC;
 Texture2D bowD;
 Texture2D arrow;
-
+Texture2D heart;
 
 Texture2D player_idle;
 Texture2D player_aiming;
 
 /////////////////////////////// COLORS
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
+const Color SDR = {230, 0, 0, 255};
+const Color NRR = {255, 0, 0, 255};
+const Color VDR = {100, 0, 0, 255};
 /////////////////////////////// Booleans
 bool quit = false;
 bool dragging = false;
 bool can_drag = false;
 bool bow1_loaded = false;
 bool debug = true;
+bool drag1 = false;
 //////////////////////////////// floats
 float y_vel = 0;
 float distance = 0;
@@ -59,14 +63,17 @@ float arrow_speed;
 float ft;
 Vector2 anchor_point = {0.0f, 0.0f};
 Vector2 p_center;
+Vector2 joystick;
 int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
 
 void arrow_physics() {
+    
     float gravity = 600.0f;
     for (int i = (int)arrows.size() - 1; i >= 0; i--){
         arrows[i].vel.y += gravity * ft; 
+        
         entities += 1;
         arrows[i].pos = Vector2Add(arrows[i].pos, Vector2Scale(arrows[i].vel, ft));
         float arrow_rotation = atan2f(arrows[i].vel.y, arrows[i].vel.x) * RAD2DEG + 45;
@@ -172,6 +179,7 @@ struct Player{
     float jump_vel = 800;
     float y_vel;
     float gravity = 60;
+    int hp = 100;
 };
 Player player;
 ///////////////////////////////
@@ -219,7 +227,7 @@ void move_player(Player& player){
             
             DrawTexturePro(player_aiming, {0, 0, 16, 16}, player.player, {0, 0}, 0, WHITE);
             
-            Vector2 aim = Vector2Subtract(anchor_point, {480, 270});
+            Vector2 aim = Vector2Subtract(anchor_point, joystick);
             angle = Vector2Angle({1, 0}, aim);
             angle = angle * RAD2DEG + 50;
             angle = Clamp(angle, -30, 90);
@@ -234,9 +242,9 @@ void move_player(Player& player){
         case JUST_SHOT: {
             DrawTexturePro(player_idle, player_idle_anima.anim(player_idle), player.player, {0, 0}, 0, WHITE);
             if (distance > 3.0f) {
-                Vector2 dir = Vector2Normalize(Vector2Subtract(anchor_point, {480, 270}));
+                Vector2 dir = Vector2Normalize(Vector2Subtract(anchor_point, joystick));
                 dir.x = Clamp(dir.x, 0.17f, 1.0f);
-                dir.x = Clamp(dir.x, 0.98f, 0.64f);
+                dir.y = Clamp(dir.y, -0.98f, 0.64f);
                 dir = Vector2Normalize(dir);
                 if(distance > 50) distance = 50;
                 arrow_speed = distance * 21.0f;
@@ -251,12 +259,13 @@ void move_player(Player& player){
     }
 }
 
-void draw_joystick(Vector2 Position){
+void draw_joystickk(Vector2 Position){
     Vector2 mp = GetMousePosition();
     Vector2 md = GetMouseDelta();
     
     static bool knob_can_move;
     static bool drag = false;
+    drag1 = drag;
     static bool knob_released = false;
     float new_knob_distance = Vector2Distance(mp, Position);
     
@@ -273,7 +282,7 @@ void draw_joystick(Vector2 Position){
     DrawCircleV(p_center + offset, 5, MAGENTA);
     
     
-    if(IsMouseButtonDown(MOUSE_BUTTON_LEFT) and CheckCollisionPointCircle(mp, knob, 18) and !drag){
+    if(IsMouseButtonDown(MOUSE_BUTTON_LEFT) and CheckCollisionPointCircle(mp, knob, 18) and !drag1){
         if (distance < 50) knob = mp;
         drag = true;
     };
@@ -337,7 +346,7 @@ int main(int argc, char* argv[]){
     bg_lvl = LoadTexture("Assets/Texture/textures/lvl_bg.png");
     bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
     arrow = LoadTexture("Assets/Texture/bows/bow1/arrow.png");
-
+    heart = LoadTexture("Assets/Texture/gui/heart.png");
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
 
@@ -347,7 +356,7 @@ int main(int argc, char* argv[]){
     Rectangle logor = {100, 60, 760, 150};
 
     player.player = {75, 100, 48, 48};
-    int RandomEl = GetRandomValue(1, 26);
+    int RandomEl = GetRandomValue(14, 16);
     move play_button_move = {1060, 500, 1.5, RandomEl};
     move quit_button_move = {-100, 350, 1.5, RandomEl};
     move menu_button_move = {600, 250, 1.5, RandomEl};
@@ -400,12 +409,23 @@ int main(int argc, char* argv[]){
                     bow1_loaded = true;
                 }
                 
+               
                 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
 
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 arrow_physics();
+                DrawTexturePro(heart, {1, 0, 15, 16}, {20, 20, 32, 32}, {0, 0}, 0, WHITE);
+                DrawRectangleRounded({67, 23, 206, 27}, 0.1, 2, BLACK);
+                DrawRectangle(70, 26, 200, 20, VDR);
+                DrawRectangle(70, 26, player.hp * 2, 10, NRR);
+                DrawRectangle(70, 36, player.hp * 2, 10, SDR);
                 move_player(player);
-                draw_joystick({width/2, height/2});
+                
+                player.hp = 70;
+                
+                
+                if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonDown(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
+                draw_joystickk(joystick);
                 if (debug) DrawText(std::to_string(player_state).c_str(), 130, 130, 24, RED);
                 if (debug) DrawText(std::to_string(arrows.size()).c_str(), 130, 170, 24, RED);
                 if (debug) DrawText(std::to_string(angle).c_str(), 130, 150, 24, RED);
@@ -435,5 +455,6 @@ int main(int argc, char* argv[]){
     UnloadTexture(play_button_h);
     UnloadTexture(menu_button);
     UnloadTexture(menu_button_h);
+    UnloadTexture(heart);
     UnloadTexture(logo);        CloseWindow();
 }
