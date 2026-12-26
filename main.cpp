@@ -99,6 +99,7 @@ float distance = 0;
 float angle;
 float arrow_speed;
 float ft;
+float difficulty;
 Vector2 anchor_point = {0.0f, 0.0f};
 Vector2 p_center;
 Vector2 joystick;
@@ -117,7 +118,7 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
     }
     int mobs = enemies.size();
     if (!spawned and mobs <= mobcap){
-        Rectangle enemyr = {(float)GetRandomValue(300, 930), (float)GetRandomValue(50, 540), 48.0f, 72.0f};
+        Rectangle enemyr = {(float)GetRandomValue(300, 800), (float)GetRandomValue(50, 500), 48.0f, 72.0f};
         enemies.push_back({enemyr, 70, 33, true, 5.0f - difficulty});
         spawned = true;
     }   
@@ -128,7 +129,7 @@ void enemy_processes(){
     for(int i = (int)enemies.size() -1; i >= 0 ; i--){
         enemies[i].timer += ft;
         enemies[i].state = enemies[i].timer >= enemies[i].firing_rate ? eshooting : eidle;
-
+        Vector2 e_center = {enemies[i].pos.x + enemies[i].pos.width/ 2.0f, enemies[i].pos.y + enemies[i].pos.height/ 2.0f}; 
         switch(enemies[i].state){
             case eidle: {
                 DrawTexturePro(enemy, {0, 0, 96, 128}, enemies[i].pos, {0, 0}, 0, WHITE);
@@ -137,6 +138,12 @@ void enemy_processes(){
             case eshooting: {
                 DrawTexturePro(enemy, enemies[i].ani.anim(enemy), enemies[i].pos, {0, 0}, 0, WHITE);
                 if (enemies[i].timer > enemies[i].firing_rate + 0.9){
+                    float miss = (float)GetRandomValue(-15 + difficulty * 3, 15 - difficulty * 3) * DEG2RAD;
+                    Vector2 dir = Vector2Normalize(Vector2Subtract(p_center, e_center)); 
+                    Vector2 vel = Vector2Scale(dir, 800.0f);
+                    Vector2Rotate(dir, miss);
+                    vel.y -= 250.0f;
+                    arrows.push_back({e_center, vel, true});
                     enemies[i].state = eidle;
                     enemies[i].ani.current_anim = 0;
                     enemies[i].ani.elapsed = 0.0f;
@@ -308,7 +315,7 @@ void move_player(Player& player){
                 if(distance > 50) distance = 50;
                 arrow_speed = distance * 21.0f;
                 Vector2 scaled = Vector2Scale(dir, arrow_speed);
-                arrows.push_back({{p_center.x, p_center.y}, scaled, false});
+                arrows.push_back({{p_center.x, p_center.y + 6}, scaled, false});
             }
             
             player_state = idle;
@@ -481,7 +488,7 @@ int main(int argc, char* argv[]){
                 DrawRectangle(70, 26, player.hp * 2, 10, NRR);
                 DrawRectangle(70, 36, player.hp * 2, 10, SDR);
                 move_player(player);
-                spawn_enemies(4, 33, 45);
+                spawn_enemies(17, 33, 45);
                 enemy_processes();
                 player.hp = 70;
                 
