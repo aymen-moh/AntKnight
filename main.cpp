@@ -4,15 +4,10 @@
 #include <vector>
 #include <raymath.h>
 #include "reasings.h"
-
-struct Enemy {
-    Rectangle pos;
-    int hp;
-    float damage;
-    bool is_archer;
-    float firing_rate;
+enum E_state {
+    eidle,
+    eshooting
 };
-
 struct Arrow  {
     Vector2 pos;
     Vector2 vel;
@@ -21,6 +16,40 @@ struct Arrow  {
 struct block{
     Rectangle rect;
 };
+struct anima{
+    int frames;
+    float speed;
+    float elapsed = 0;
+    float current_anim;
+
+    Rectangle anim(Texture2D sheet){
+    
+    Texture2D frame = sheet;
+    float ft = GetFrameTime();
+    float frame_width = (float)sheet.width / frames;
+    elapsed += ft;
+    if(elapsed >= speed) {
+        current_anim++;
+        if (current_anim > frames - 1) current_anim = 0;
+        
+        elapsed = 0;
+    }
+    return {current_anim * frame_width  , 0.0f, frame_width, sheet.height};
+}
+    
+};
+struct Enemy {
+    Rectangle pos;
+    int hp;
+    float damage;
+    bool is_archer;
+    float firing_rate;
+    E_state state = eidle;
+    float timer = 0.0f;
+    anima ani = {3, 0.3};
+};
+
+
 
 std::vector<block> lvl1{
     {0, 500, 960, 540},
@@ -77,7 +106,7 @@ int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
 void spawn_enemies(int difficulty, int player_damage, int player_health){
-    float spawn_rate = 7 - difficulty;
+    float spawn_rate = 9 - difficulty;
     static bool spawned = false;
     int mobcap = difficulty * 4;
     static float timer = 0;
@@ -87,37 +116,39 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
         spawned = false;
     }
     int mobs = enemies.size();
-    if (!spawned and mobs < mobcap){
-        Rectangle enemyr = {(float)GetRandomValue(30, 930), (float)GetRandomValue(50, 540), 48.0f, 72.0f};
+    if (!spawned and mobs <= mobcap){
+        Rectangle enemyr = {(float)GetRandomValue(300, 930), (float)GetRandomValue(50, 540), 48.0f, 72.0f};
         enemies.push_back({enemyr, 70, 33, true, 5.0f - difficulty});
         spawned = true;
     }   
 }
 
 void enemy_processes(){
-    static anima enemy_fire = {3, 0.2};
 
-    for(int i = (int)enemies.size() - 1; i >= 0; i--){
-        enum Enemy_state{
-            idle,
-            shooting
+    for(int i = (int)enemies.size() -1; i >= 0 ; i--){
+        enemies[i].timer += ft;
+        enemies[i].state = enemies[i].timer >= enemies[i].firing_rate ? eshooting : eidle;
 
-        };
-        Enemy_state enemy_state;
-        
-        float timer = 0;
-        static bool shot;
-        timer += ft;
-        if(timer > enemies[i].firing_rate){timer = 0; enemy_state = shooting;} else{player_state=idle}
-        
-        switch(enemy_state){
-            case idle:{
+        switch(enemies[i].state){
+            case eidle: {
                 DrawTexturePro(enemy, {0, 0, 96, 128}, enemies[i].pos, {0, 0}, 0, WHITE);
+                break;
             }
-        };
-        
-    }             
-}
+            case eshooting: {
+                DrawTexturePro(enemy, enemies[i].ani.anim(enemy), enemies[i].pos, {0, 0}, 0, WHITE);
+                if (enemies[i].timer > enemies[i].firing_rate + 0.9){
+                    enemies[i].state = eidle;
+                    enemies[i].ani.current_anim = 0;
+                    enemies[i].ani.elapsed = 0.0f;
+                    enemies[i].timer = 0.0f;
+                    
+                }
+                break;
+            }
+        }
+    }
+}             
+
 void arrow_physics() {
     
     float gravity = 600.0f;
@@ -126,7 +157,7 @@ void arrow_physics() {
         
         entities += 1;
         arrows[i].pos = Vector2Add(arrows[i].pos, Vector2Scale(arrows[i].vel, ft));
-        float arrow_rotation = atan2f(arrows[i].vel.y, arrows[i].vel.x) * RAD2DEG + 45;
+        float arrow_rotation = atan2f(arrows[i].vel.y, arrows[i].vel.x) * RAD2DEG + 50;
         DrawTexturePro(arrow, {0, 0, 16, 16}, {arrows[i].pos.x, arrows[i].pos.y, 48, 48}, {24, 24}, arrow_rotation, WHITE);
         if (arrows[i].pos.y > 548 or arrows[i].pos.x > 1008) {arrows.erase(arrows.begin() + i);entities -= 1;}
         
@@ -200,28 +231,6 @@ struct move {
     }
 };
 
-struct anima{
-    int frames;
-    float speed;
-    float elapsed = 0;
-    float current_anim;
-
-    Rectangle anim(Texture2D sheet){
-    
-    Texture2D frame = sheet;
-    float ft = GetFrameTime();
-    float frame_width = (float)sheet.width / frames;
-    elapsed += ft;
-    if(elapsed >= speed) {
-        current_anim++;
-        if (current_anim > frames - 1) current_anim = 0;
-        
-        elapsed = 0;
-    }
-    return {current_anim * frame_width  , 0.0f, frame_width, sheet.height};
-}
-    
-};
 
 struct Player{
     Rectangle player;
@@ -299,7 +308,7 @@ void move_player(Player& player){
                 if(distance > 50) distance = 50;
                 arrow_speed = distance * 21.0f;
                 Vector2 scaled = Vector2Scale(dir, arrow_speed);
-                arrows.push_back({{p_center.x, p_center.y - 20}, scaled, false});
+                arrows.push_back({{p_center.x, p_center.y}, scaled, false});
             }
             
             player_state = idle;
@@ -472,7 +481,8 @@ int main(int argc, char* argv[]){
                 DrawRectangle(70, 26, player.hp * 2, 10, NRR);
                 DrawRectangle(70, 36, player.hp * 2, 10, SDR);
                 move_player(player);
-                
+                spawn_enemies(4, 33, 45);
+                enemy_processes();
                 player.hp = 70;
                 
                 
@@ -491,8 +501,7 @@ int main(int argc, char* argv[]){
         DrawRectangleV(player_center, {3, 3}, MAGENTA);
         if(IsCursorOnScreen())DrawCircle(mouse_pos.x, mouse_pos.y, 30, TRANSPARENT_WHITE);
         //////////////////////////
-        spawn_enemies(4, 33, 45);
-        enemy_processes();
+        
         std::string mx = std::to_string((int)GetMousePosition().x);
         std::string my = std::to_string((int)GetMousePosition().y);
         DrawText(mx.c_str(), 50, 50, 28, BLACK);
