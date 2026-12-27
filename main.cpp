@@ -80,7 +80,7 @@ Texture2D heart;
 Texture2D enemy;
 Texture2D player_idle;
 Texture2D player_aiming;
-
+Texture2D enemy_projectile_1;
 /////////////////////////////// COLORS
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
 const Color SDR = {230, 0, 0, 255};
@@ -99,10 +99,11 @@ float distance = 0;
 float angle;
 float arrow_speed;
 float ft;
-float difficulty;
+float difficulty = 22/7;
 Vector2 anchor_point = {0.0f, 0.0f};
 Vector2 p_center;
 Vector2 joystick;
+Vector2 mp;
 int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
@@ -118,9 +119,10 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
     }
     int mobs = enemies.size();
     if (!spawned and mobs <= mobcap){
-        Rectangle enemyr = {(float)GetRandomValue(300, 800), (float)GetRandomValue(50, 500), 48.0f, 72.0f};
+        Rectangle enemyr = {(float)GetRandomValue(300, 900), (float)GetRandomValue(50, 430), 48.0f, 72.0f};
         enemies.push_back({enemyr, 70, 33, true, 5.0f - difficulty});
         spawned = true;
+        
     }   
 }
 
@@ -161,12 +163,29 @@ void arrow_physics() {
     float gravity = 600.0f;
     for (int i = (int)arrows.size() - 1; i >= 0; i--){
         arrows[i].vel.y += gravity * ft; 
-        
+        DrawRectangleLines(arrows[i].pos.x + 8, arrows[i].pos.y - 8, 16, 16, RED);
         entities += 1;
         arrows[i].pos = Vector2Add(arrows[i].pos, Vector2Scale(arrows[i].vel, ft));
         float arrow_rotation = atan2f(arrows[i].vel.y, arrows[i].vel.x) * RAD2DEG + 50;
-        DrawTexturePro(arrow, {0, 0, 16, 16}, {arrows[i].pos.x, arrows[i].pos.y, 48, 48}, {24, 24}, arrow_rotation, WHITE);
-        if (arrows[i].pos.y > 548 or arrows[i].pos.x > 1008) {arrows.erase(arrows.begin() + i);entities -= 1;}
+        Texture2D current_arrow = arrows[i].is_enemy ? enemy_projectile_1 : arrow;
+        if(!arrows[i].is_enemy){
+            DrawTexturePro(arrow, {0,0,16,16}, {arrows[i].pos.x, arrows[i].pos.y, 48, 48}, {24, 24}, arrow_rotation, WHITE);
+            bool hit = false;
+            for (int j = (int)enemies.size() - 1; j >= 0; j--){
+                if(CheckCollisionRecs({arrows[i].pos.x - 8, arrows[i].pos.y - 8, 16, 16}, enemies[j].pos)){
+                enemies[j].hp -= 35;
+                if(enemies[j].hp <= 0) enemies.erase(enemies.begin() + j);
+                arrows.erase(arrows.begin() + i);
+                hit = true;
+                break;
+                }
+            }
+            if (hit) continue;
+        }
+        if(arrows[i].is_enemy)DrawTexturePro(enemy_projectile_1, {0,0,32,32}, {arrows[i].pos.x, arrows[i].pos.y, 20, 20}, {24, 24}, arrow_rotation, WHITE);
+
+        if (arrows[i].pos.y > 548 or arrows[i].pos.x > 1008) {
+             arrows.erase(arrows.begin() + i);entities -= 1;}
         
     }
 }
@@ -414,7 +433,7 @@ int main(int argc, char* argv[]){
     arrow = LoadTexture("Assets/Texture/bows/bow1/arrow.png");
     heart = LoadTexture("Assets/Texture/gui/heart.png");
     enemy = LoadTexture("Assets/Texture/entities/enemies/enemy1.png");
-
+    enemy_projectile_1 = LoadTexture("Assets/Texture/entities/enemies/projectile.png");
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
 
@@ -442,6 +461,7 @@ int main(int argc, char* argv[]){
         ft = GetFrameTime();
         bool left_click = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
         Vector2 player_center = {player.player.x + player.player.width / 2, player.player.y + player.player.height / 2};
+        mp = GetMousePosition();
         //////////////////////////
         BeginDrawing();
         //////////////////////////
@@ -488,7 +508,7 @@ int main(int argc, char* argv[]){
                 DrawRectangle(70, 26, player.hp * 2, 10, NRR);
                 DrawRectangle(70, 36, player.hp * 2, 10, SDR);
                 move_player(player);
-                spawn_enemies(17, 33, 45);
+                spawn_enemies(difficulty, 33, 45);
                 enemy_processes();
                 player.hp = 70;
                 
