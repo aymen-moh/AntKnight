@@ -368,10 +368,10 @@ void draw_joystickk(Vector2 Position){
     move mknoby = {knob.y, Position.y, 0.03};
     Vector2 offset = knob - Position;
     Vector2 p_center = {player.player.x + player.player.width / 2, player.player.y + player.player.height / 2};
-    DrawCircleV(Position, 50, c001);
-    DrawCircleV({knob.x, knob.y}, 18, c002);
-    DrawCircleV(Position - (knob - Position), 5, MAGENTA);
-    DrawCircleV(p_center + offset, 5, MAGENTA);
+    //DrawCircleV(Position, 50, c001);
+    //DrawCircleV({knob.x, knob.y}, 18, c002);
+    //DrawCircleV(Position - (knob - Position), 5, MAGENTA);
+    //DrawCircleV(p_center + offset, 5, MAGENTA);
     
     
     if(IsMouseButtonDown(MOUSE_BUTTON_LEFT) and CheckCollisionPointCircle(mp, knob, 18) and !drag1){
