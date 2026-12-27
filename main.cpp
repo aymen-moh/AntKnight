@@ -49,6 +49,15 @@ struct Enemy {
     anima ani = {3, 0.3};
 };
 
+struct Player{
+    Rectangle player;
+    float speed = 240;
+    float jump_vel = 800;
+    float y_vel;
+    float gravity = 60;
+    int hp = 100;
+};
+Player player;
 
 
 std::vector<block> lvl1{
@@ -182,7 +191,14 @@ void arrow_physics() {
             }
             if (hit) continue;
         }
-        if(arrows[i].is_enemy)DrawTexturePro(enemy_projectile_1, {0,0,32,32}, {arrows[i].pos.x, arrows[i].pos.y, 20, 20}, {24, 24}, arrow_rotation, WHITE);
+        if(arrows[i].is_enemy){
+            DrawTexturePro(enemy_projectile_1, {0,0,32,32}, {arrows[i].pos.x, arrows[i].pos.y, 20, 20}, {24, 24}, arrow_rotation, WHITE);
+            if (CheckCollisionRecs({arrows[i].pos.x - 8, arrows[i].pos.y - 8, 16, 16}, player.player)){
+                player.hp -= 10;
+                arrows.erase(arrows.begin() + i);
+                continue;
+            }
+        }
 
         if (arrows[i].pos.y > 548 or arrows[i].pos.x > 1008) {
              arrows.erase(arrows.begin() + i);entities -= 1;}
@@ -258,15 +274,6 @@ struct move {
 };
 
 
-struct Player{
-    Rectangle player;
-    float speed = 240;
-    float jump_vel = 800;
-    float y_vel;
-    float gravity = 60;
-    int hp = 100;
-};
-Player player;
 ///////////////////////////////
 enum PlayerState{
     idle,
@@ -510,7 +517,7 @@ int main(int argc, char* argv[]){
                 move_player(player);
                 spawn_enemies(difficulty, 33, 45);
                 enemy_processes();
-                player.hp = 70;
+                
                 
                 
                 if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonDown(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
