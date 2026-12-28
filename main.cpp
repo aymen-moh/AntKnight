@@ -4,6 +4,7 @@
 #include <vector>
 #include <raymath.h>
 #include "reasings.h"
+
 enum E_state {
     eidle,
     eshooting
@@ -72,6 +73,8 @@ std::vector<Arrow> arrows;
 Texture2D bg_sp_sheet;
 Texture2D play_button;
 Texture2D bg_lvl;
+Texture2D plate_button;
+Texture2D death_screen;
 Texture2D play_button_h;
 Texture2D quit_button;
 Texture2D quit_button_h;
@@ -90,11 +93,14 @@ Texture2D enemy;
 Texture2D player_idle;
 Texture2D player_aiming;
 Texture2D enemy_projectile_1;
+
+
 /////////////////////////////// COLORS
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
 const Color SDR = {230, 0, 0, 255};
 const Color NRR = {255, 0, 0, 255};
 const Color VDR = {100, 0, 0, 255};
+const Color transparent_black = {0,0,0, 100};
 /////////////////////////////// Booleans
 bool quit = false;
 bool dragging = false;
@@ -132,7 +138,7 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
         enemies.push_back({enemyr, 70, 33, true, 5.0f - difficulty});
         spawned = true;
         
-    }   
+    }
 }
 
 void enemy_processes(){
@@ -194,7 +200,7 @@ void arrow_physics() {
         if(arrows[i].is_enemy){
             DrawTexturePro(enemy_projectile_1, {0,0,32,32}, {arrows[i].pos.x, arrows[i].pos.y, 20, 20}, {24, 24}, arrow_rotation, WHITE);
             if (CheckCollisionRecs({arrows[i].pos.x - 8, arrows[i].pos.y - 8, 16, 16}, player.player)){
-                player.hp -= 10;
+                player.hp -= 34;
                 arrows.erase(arrows.begin() + i);
                 continue;
             }
@@ -229,6 +235,8 @@ void unload_bow (int bow_num){
         }
     }
 }
+
+Rectangle c_rec(int width, int height){return {(960 - width) /2, (540 - height) / 2, width, height};}
 struct move {
     float start, end, time, elapsation;
     float elapsed = 0;
@@ -283,7 +291,8 @@ enum PlayerState{
 PlayerState player_state;
 enum Gamestate{
     main_menu, 
-    game
+    game,
+    die
 };
 Gamestate gameState;
 
@@ -412,7 +421,7 @@ void draw_joystickk(Vector2 Position){
     }
     
 
-} // i am trying to figure out a way to add bow aiming, i have changed my mind about the style of gameplay.
+}
 
 
 int main(int argc, char* argv[]){
@@ -443,7 +452,11 @@ int main(int argc, char* argv[]){
     enemy_projectile_1 = LoadTexture("Assets/Texture/entities/enemies/projectile.png");
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
+    plate_button = LoadTexture("Assets/Texture/gui/plate_button.png");
+    death_screen = LoadTexture("Assets/Texture/gui/death_screen.png");
 
+//    NPatchInfo plate = {{0.0f, 0.0, (float)plate_button.width, (float)plate_button.height}, 4, 4, 4, 4, NPATCH_NINE_PATCH};
+    //SetTextureWrap(plate_button, TEXTURE_WRAP_REPEAT);
     Rectangle play_button_rect = {500, 250, 64, 64};
     Rectangle quit_button_rect = {350, 250, 64, 64};
     Rectangle menu_button_rect = {425, 250, 64, 64};
@@ -472,6 +485,9 @@ int main(int argc, char* argv[]){
         //////////////////////////
         BeginDrawing();
         //////////////////////////
+        static float timer = 0;
+        timer += ft;
+        if(timer >= 60) quit = true;
         switch(gameState){
             
             case main_menu: {
@@ -519,9 +535,9 @@ int main(int argc, char* argv[]){
                 enemy_processes();
                 
                 
-                
-                if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonDown(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
-                draw_joystickk(joystick);
+                if (player.hp <= 0) gameState = die;
+                if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonPressed(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
+                draw_joystickk(joystick);   
                 if (debug) DrawText(std::to_string(player_state).c_str(), 130, 130, 24, RED);
                 if (debug) DrawText(std::to_string(arrows.size()).c_str(), 130, 170, 24, RED);
                 if (debug) DrawText(std::to_string(enemies.size()).c_str(), 130, 190, 24, RED);
@@ -529,11 +545,28 @@ int main(int argc, char* argv[]){
                 
                 break;
             }
+            case die: {
+                //DrawTextureNPatch(plate_button, plate, c_rec(480, 370), {0, 0}, 0, WHITE);
+                //Rectangle d_r = c_rec(400, 300);
+                //float size = 4.0f;
+                //Rectangle s_r = {3.0f, 0.0f, d_r.width/2, d_r.height/2};
+                //DrawTexturePro(plate_button, s_r, d_r, {0,0},0 , WHITE);
+
+
+
+
+                static anima death_screen_a = {2, 0.4};
+                DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, GREEN);
+                DrawRectangle(0, 0, width, height, transparent_black);
+                
+                DrawTexturePro(death_screen, death_screen_a.anim(death_screen), c_rec(468, 468), {0, 0}, 0, WHITE);
+
+            }
         };
         
-        DrawRectangleLines(player.player.x, player.player.y, player.player.width, player.player.height, LIME);
-        DrawRectangleV(player_center, {3, 3}, MAGENTA);
-        if(IsCursorOnScreen())DrawCircle(mouse_pos.x, mouse_pos.y, 30, TRANSPARENT_WHITE);
+        //DrawRectangleLines(player.player.x, player.player.y, player.player.width, player.player.height, LIME);
+        //DrawRectangleV(player_center, {3, 3}, MAGENTA);
+        //if(IsCursorOnScreen())DrawCircle(mouse_pos.x, mouse_pos.y, 30, TRANSPARENT_WHITE);
         //////////////////////////
         
         std::string mx = std::to_string((int)GetMousePosition().x);
