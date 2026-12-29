@@ -9,6 +9,11 @@ enum E_state {
     eidle,
     eshooting
 };
+struct Particle{
+    int type;
+    float lifespan;
+    std::string text;
+};
 struct Arrow  {
     Vector2 pos;
     Vector2 vel;
@@ -68,7 +73,7 @@ std::vector<block> lvl1{
 };
 ///////////////////////////////
 std::vector<Enemy> enemies;
-
+std::vector<Particle> particles;
 std::vector<Arrow> arrows;
 /////////////////////////////// Textures
 Texture2D bg_sp_sheet;
@@ -120,6 +125,7 @@ float angle;
 float arrow_speed;
 float ft;
 float difficulty = 22/7;
+int enemies_to_win = 0;
 Vector2 anchor_point = {0.0f, 0.0f};
 Vector2 p_center;
 Vector2 joystick;
@@ -127,6 +133,7 @@ Vector2 mp;
 int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
+int enemies_killed = 0;
 //Color pulse_white(float pulse_time){
 //    float timer = 0;
 //    timer += ft;
@@ -142,7 +149,7 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
     int mobcap = difficulty * 4;
     static float timer = 0;
     timer += ft;
-    if(timer > spawn_rate){
+    if(timer > spawn_rate + GetRandomValue(1, 3)){
         timer = 0;
         spawned = false;
     }
@@ -159,7 +166,7 @@ void enemy_processes(){
 
     for(int i = (int)enemies.size() -1; i >= 0 ; i--){
         enemies[i].timer += ft;
-        enemies[i].state = enemies[i].timer >= enemies[i].firing_rate ? eshooting : eidle;
+        enemies[i].state = enemies[i].timer >= enemies[i].firing_rate + 1 ? eshooting : eidle;
         Vector2 e_center = {enemies[i].pos.x + enemies[i].pos.width/ 2.0f, enemies[i].pos.y + enemies[i].pos.height/ 2.0f}; 
         switch(enemies[i].state){
             case eidle: {
@@ -203,7 +210,7 @@ void arrow_physics() {
             for (int j = (int)enemies.size() - 1; j >= 0; j--){
                 if(CheckCollisionRecs({arrows[i].pos.x - 8, arrows[i].pos.y - 8, 16, 16}, enemies[j].pos)){
                 enemies[j].hp -= 35;
-                if(enemies[j].hp <= 0) enemies.erase(enemies.begin() + j);
+                if(enemies[j].hp <= 0) {enemies.erase(enemies.begin() + j); enemies_killed++;};
                 arrows.erase(arrows.begin() + i);
                 hit = true;
                 break;
@@ -226,7 +233,17 @@ void arrow_physics() {
     }
 }
 
-
+void particle_physics() {
+    for(int i = (int)particles.size() - 1; i >= 0; i--){
+        switch(particles[i].type){
+            case 1:{//text particle
+                float timer = 0;
+                timer += ft;
+                if(timer)
+            }
+        }
+    }
+}
 void load_bow (int bow_num){
     switch(bow_num){
         case 0: {
@@ -529,7 +546,7 @@ int main(int argc, char* argv[]){
                 
                 DrawTexturePro(bg_sp_sheet, x2f_1_1.anim(bg_sp_sheet), {0, 0, width, height}, {0, 0}, 0, WHITE);
                 DrawTexturePro(current_play, x2f_1_2.anim(current_play), play_button_rect, {0, 0}, 0, WHITE);
-                if(hovered(mouse_pos, play_button_rect) and left_click) gameState = game;
+                if(hovered(mouse_pos, play_button_rect) and left_click) gameState = restart;
                 DrawTexturePro(current_menu, x2f_1_3.anim(current_menu), menu_button_rect, {0, 0}, 0, WHITE);
                 DrawTexturePro(hovered(mouse_pos, quit_button_rect) ? quit_button_h : quit_button, x2f_1_4.anim(current_quit), quit_button_rect, {0, 0}, 0, WHITE);
                 if(hovered(mouse_pos, quit_button_rect) and left_click) quit = true;
@@ -544,7 +561,7 @@ int main(int argc, char* argv[]){
                 
                
                 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
-
+                enemies_to_win = difficulty / 2;
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 arrow_physics();
                 DrawTexturePro(heart, {1, 0, 15, 16}, {20, 17, 42, 42}, {0, 0}, 0, WHITE);
@@ -557,7 +574,8 @@ int main(int argc, char* argv[]){
                 enemy_processes();
                 
                 
-                if (player.hp <= 0) gameState = win;
+                if (player.hp <= 0) gameState = die;
+                if (enemies_killed > enemies_to_win) gameState = win;
                 if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonPressed(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
                 draw_joystickk(joystick);   
                 if (debug) DrawText(std::to_string(player_state).c_str(), 130, 130, 24, RED);
@@ -629,6 +647,47 @@ int main(int argc, char* argv[]){
                 enemies.clear();
                 player.hp = 100;
                 gameState = game;
+                enemies_killed = 0;
+                break;
+            }
+            case die: {
+
+                static anima x22f_1_1 = {2, 0.5};
+                static anima x22f_1_2 = {2, 0.5};
+                static anima x22f_1_3 = {2, 0.5};
+                static anima death_screen_a = {2, 0.4};
+                DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
+                DrawRectangle(0, 0, width, height, transparent_black);
+                Rectangle d = c_rec(468, 468);
+                Rectangle s = {0, 0, 16, 16};
+                Texture2D current_next;
+                Texture2D current_menu;
+                Texture2D current_restart;
+                int y = 320;
+                int m = 96;
+                //Rectangle d1 = {d.x + 330, d.y + y, m, m};
+                Rectangle d2 = {d.x + 330, d.y + y, m, m};
+                Rectangle d3 = {d.x + 40, d.y + y, m, m};
+                
+                if(CheckCollisionPointRec(mp, d2)){
+                    current_restart = restart_button_h;
+                    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))gameState = restart;
+                }
+                else{
+                    current_restart = restart_button;
+                }
+                if(CheckCollisionPointRec(mp, d3)){
+                    current_menu = menu_button_h;
+                }
+                else{
+                    current_menu  = menu_button;
+                }
+                
+                
+
+                DrawTexturePro(death_screen, death_screen_a.anim(death_screen), d, {0, 0}, 0, WHITE);
+                DrawTexturePro(current_restart, x22f_1_2.anim(current_restart), d2, {0, 0}, 0, WHITE);// this is just a place holder for now dw i will add a restart button instead of this one right here.
+                DrawTexturePro(current_menu, x22f_1_1.anim(current_menu), d3, {0, 0}, 0, WHITE);
                 break;
             }
         };
