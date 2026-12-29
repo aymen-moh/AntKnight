@@ -17,6 +17,7 @@ struct Arrow  {
 struct block{
     Rectangle rect;
 };
+
 struct anima{
     int frames;
     float speed;
@@ -74,12 +75,16 @@ Texture2D bg_sp_sheet;
 Texture2D play_button;
 Texture2D bg_lvl;
 Texture2D plate_button;
+Texture2D next_button;
+Texture2D next_button_h;
 Texture2D death_screen;
 Texture2D play_button_h;
 Texture2D quit_button;
 Texture2D quit_button_h;
 Texture2D menu_button;
 Texture2D menu_button_h;
+Texture2D restart_button;
+Texture2D restart_button_h;
 Texture2D lvlbg_texture;
 Texture2D logo;
 Texture2D bow;
@@ -100,7 +105,7 @@ const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
 const Color SDR = {230, 0, 0, 255};
 const Color NRR = {255, 0, 0, 255};
 const Color VDR = {100, 0, 0, 255};
-const Color transparent_black = {0,0,0, 100};
+const Color transparent_black = {0,0,0, 150};
 /////////////////////////////// Booleans
 bool quit = false;
 bool dragging = false;
@@ -122,6 +127,15 @@ Vector2 mp;
 int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
+//Color pulse_white(float pulse_time){
+//    float timer = 0;
+//    timer += ft;
+//    EaseCubicIn(elapsed, start, end - start, time);
+//   static float x = EaseCubicIn(timer, 0, 254)
+//  Color c = {x, x, x, 255};
+//    return ;
+//} 
+
 void spawn_enemies(int difficulty, int player_damage, int player_health){
     float spawn_rate = 9 - difficulty;
     static bool spawned = false;
@@ -286,13 +300,16 @@ struct move {
 enum PlayerState{
     idle,
     aiming,
-    JUST_SHOT
+    JUST_SHOT,
+    
 };
 PlayerState player_state;
 enum Gamestate{
     main_menu, 
     game,
-    die
+    restart,
+    die,
+    win
 };
 Gamestate gameState;
 
@@ -454,8 +471,13 @@ int main(int argc, char* argv[]){
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
     plate_button = LoadTexture("Assets/Texture/gui/plate_button.png");
     death_screen = LoadTexture("Assets/Texture/gui/death_screen.png");
+    next_button = LoadTexture("Assets/Texture/gui/next_button.png");
+    next_button_h = LoadTexture("Assets/Texture/gui/next_button_h.png");
+    restart_button = LoadTexture("Assets/Texture/gui/restart_button.png");
+    restart_button_h = LoadTexture("Assets/Texture/gui/restart_button_h.png");
 
-//    NPatchInfo plate = {{0.0f, 0.0, (float)plate_button.width, (float)plate_button.height}, 4, 4, 4, 4, NPATCH_NINE_PATCH};
+
+//    NPatchInfo plat4e = {{0.0f, 0.0, (float)plate_button.width, (float)plate_button.height}, 4, 4, 4, 4, NPATCH_NINE_PATCH};
     //SetTextureWrap(plate_button, TEXTURE_WRAP_REPEAT);
     Rectangle play_button_rect = {500, 250, 64, 64};
     Rectangle quit_button_rect = {350, 250, 64, 64};
@@ -535,7 +557,7 @@ int main(int argc, char* argv[]){
                 enemy_processes();
                 
                 
-                if (player.hp <= 0) gameState = die;
+                if (player.hp <= 0) gameState = win;
                 if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonPressed(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
                 draw_joystickk(joystick);   
                 if (debug) DrawText(std::to_string(player_state).c_str(), 130, 130, 24, RED);
@@ -545,7 +567,7 @@ int main(int argc, char* argv[]){
                 
                 break;
             }
-            case die: {
+            case win: {
                 //DrawTextureNPatch(plate_button, plate, c_rec(480, 370), {0, 0}, 0, WHITE);
                 //Rectangle d_r = c_rec(400, 300);
                 //float size = 4.0f;
@@ -554,13 +576,60 @@ int main(int argc, char* argv[]){
 
 
 
-
+                static anima x22f_1_1 = {2, 0.5};
+                static anima x22f_1_2 = {2, 0.5};
+                static anima x22f_1_3 = {2, 0.5};
                 static anima death_screen_a = {2, 0.4};
-                DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, GREEN);
+                DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 DrawRectangle(0, 0, width, height, transparent_black);
+                Rectangle d = c_rec(468, 468);
+                Rectangle s = {0, 0, 16, 16};
+                Texture2D current_next;
+                Texture2D current_menu;
+                Texture2D current_restart;
+                int y = 320;
+                int m = 96;
+                Rectangle d1 = {d.x + 330, d.y + y, m, m};
+                Rectangle d2 = {d.x + 185, d.y + y, m, m};
+                Rectangle d3 = {d.x + 40, d.y + y, m, m};
+                if(CheckCollisionPointRec(mp, d1)){
+                    current_next = next_button_h;
+                    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
+                        gameState = restart;
+                        difficulty += 1;
+                    }
+                }
+                else{
+                    current_next = next_button;
+                }
+                if(CheckCollisionPointRec(mp, d2)){
+                    current_restart = restart_button_h;
+                    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT))gameState = restart;
+                }
+                else{
+                    current_restart = restart_button;
+                }
+                if(CheckCollisionPointRec(mp, d3)){
+                    current_menu = menu_button_h;
+                }
+                else{
+                    current_menu  = menu_button;
+                }
                 
-                DrawTexturePro(death_screen, death_screen_a.anim(death_screen), c_rec(468, 468), {0, 0}, 0, WHITE);
+                
 
+                DrawTexturePro(death_screen, death_screen_a.anim(death_screen), d, {0, 0}, 0, WHITE);
+                DrawTexturePro(current_next, x22f_1_3.anim(current_next), d1, {0, 0}, 0, WHITE);
+                DrawTexturePro(current_restart, x22f_1_2.anim(current_restart), d2, {0, 0}, 0, WHITE);// this is just a place holder for now dw i will add a restart button instead of this one right here.
+                DrawTexturePro(current_menu, x22f_1_1.anim(current_menu), d3, {0, 0}, 0, WHITE);
+                break;
+            }
+            case restart: {
+                arrows.clear();
+                enemies.clear();
+                player.hp = 100;
+                gameState = game;
+                break;
             }
         };
         
