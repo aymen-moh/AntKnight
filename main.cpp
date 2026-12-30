@@ -13,6 +13,10 @@ struct Particle{
     int type;
     float lifespan;
     std::string text;
+    Vector2 pos;
+    float size;
+    float timer;
+    
 };
 struct Arrow  {
     Vector2 pos;
@@ -156,7 +160,7 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
     int mobs = enemies.size();
     if (!spawned and mobs <= mobcap){
         Rectangle enemyr = {(float)GetRandomValue(300, 900), (float)GetRandomValue(50, 430), 48.0f, 72.0f};
-        enemies.push_back({enemyr, 70, 33, true, 5.0f - difficulty});
+        enemies.push_back({enemyr, 70, 33, true, 10.0f - difficulty});
         spawned = true;
         
     }
@@ -166,7 +170,7 @@ void enemy_processes(){
 
     for(int i = (int)enemies.size() -1; i >= 0 ; i--){
         enemies[i].timer += ft;
-        enemies[i].state = enemies[i].timer >= enemies[i].firing_rate + 1 ? eshooting : eidle;
+        enemies[i].state = enemies[i].timer >= enemies[i].firing_rate ? eshooting : eidle;
         Vector2 e_center = {enemies[i].pos.x + enemies[i].pos.width/ 2.0f, enemies[i].pos.y + enemies[i].pos.height/ 2.0f}; 
         switch(enemies[i].state){
             case eidle: {
@@ -208,8 +212,10 @@ void arrow_physics() {
             DrawTexturePro(arrow, {0,0,16,16}, {arrows[i].pos.x, arrows[i].pos.y, 48, 48}, {24, 24}, arrow_rotation, WHITE);
             bool hit = false;
             for (int j = (int)enemies.size() - 1; j >= 0; j--){
+                int x = -35;
                 if(CheckCollisionRecs({arrows[i].pos.x - 8, arrows[i].pos.y - 8, 16, 16}, enemies[j].pos)){
-                enemies[j].hp -= 35;
+                particles.push_back({1, 0.4, std::to_string(-35), {enemies[j].pos.x + GetRandomValue(-40, 40), enemies[j].pos.y + GetRandomValue(- 40,  40)}, 16});
+                enemies[j].hp -= 35; // prolly gonna unhard-code this one
                 if(enemies[j].hp <= 0) {enemies.erase(enemies.begin() + j); enemies_killed++;};
                 arrows.erase(arrows.begin() + i);
                 hit = true;
@@ -233,17 +239,7 @@ void arrow_physics() {
     }
 }
 
-void particle_physics() {
-    for(int i = (int)particles.size() - 1; i >= 0; i--){
-        switch(particles[i].type){
-            case 1:{//text particle
-                float timer = 0;
-                timer += ft;
-                if(timer)
-            }
-        }
-    }
-}
+
 void load_bow (int bow_num){
     switch(bow_num){
         case 0: {
@@ -432,6 +428,7 @@ void draw_joystickk(Vector2 Position){
             else{
                 knob_can_move = true;
             }
+
             DrawText(std::to_string(distance).c_str(), 100, 100, 24, BLACK);
             anchor_point = Position - (knob - Position);
         
@@ -453,10 +450,26 @@ void draw_joystickk(Vector2 Position){
             knob = Position;
         }
     }
-    
-
 }
-
+void particle_physics() {
+    for(int i = (int)particles.size() - 1; i >= 0; i--){
+        switch(particles[i].type){
+            case 1:{//text particle
+                particles[i].timer += ft;
+                if(particles[i].timer > particles[i].lifespan){
+                    particles.erase(particles.begin() + i);
+                }
+                else{
+                    particles[i].pos.y -= 30.0f * ft;
+                    float x = 1.0f - (particles[i].timer / particles[i].lifespan) * 255;
+                    Color c = {255, 255, 255, x};
+                    DrawText(particles[i].text.c_str(), particles[i].pos.x + 20, particles[i].pos.y + 20, 24, c);
+                    
+                }
+            }
+        }
+    }
+}
 
 int main(int argc, char* argv[]){
     ////////////////////////////VARIABLES////////////////////////////////////
@@ -571,6 +584,7 @@ int main(int argc, char* argv[]){
                 DrawRectangle(70, 36, player.hp * 2, 10, SDR);
                 move_player(player);
                 spawn_enemies(difficulty, 33, 45);
+                particle_physics();
                 enemy_processes();
                 
                 
@@ -645,6 +659,7 @@ int main(int argc, char* argv[]){
             case restart: {
                 arrows.clear();
                 enemies.clear();
+                particles.clear();
                 player.hp = 100;
                 gameState = game;
                 enemies_killed = 0;
