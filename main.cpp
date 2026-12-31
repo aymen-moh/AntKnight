@@ -107,7 +107,7 @@ Texture2D enemy;
 Texture2D player_idle;
 Texture2D player_aiming;
 Texture2D enemy_projectile_1;
-
+Texture2D win_screen;
 
 /////////////////////////////// COLORS
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
@@ -120,7 +120,7 @@ bool quit = false;
 bool dragging = false;
 bool can_drag = false;
 bool bow1_loaded = false;
-bool debug = true;
+bool debug = false;
 bool drag1 = false;
 //////////////////////////////// floats
 float y_vel = 0;
@@ -146,7 +146,12 @@ int enemies_killed = 0;
 //  Color c = {x, x, x, 255};
 //    return ;
 //} 
-
+bool DrawHTexturePro(Texture2D texture1, Texture2D texture2, Rectangle src, Rectangle dest, Vector2 origin = {0, 0}, float rotation = 0.0f, Color color = WHITE){
+    Vector2 mp = GetMousePosition();
+    bool hovering = CheckCollisionPointRec(mp, dest);
+    DrawTexturePro(hovering ? texture2 : texture1, src, dest, origin, rotation, color);
+    if(hovering and IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) return true;
+}
 void spawn_enemies(int difficulty, int player_damage, int player_health){
     float spawn_rate = 9 - difficulty;
     static bool spawned = false;
@@ -157,7 +162,7 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
         timer = 0;
         spawned = false;
     }
-    int mobs = enemies.size();
+    int mobs = enemies.size(); 
     if (!spawned and mobs <= mobcap){
         Rectangle enemyr = {(float)GetRandomValue(300, 900), (float)GetRandomValue(50, 430), 48.0f, 72.0f};
         enemies.push_back({enemyr, 70, 33, true, 10.0f - difficulty});
@@ -182,8 +187,9 @@ void enemy_processes(){
                 if (enemies[i].timer > enemies[i].firing_rate + 0.9){
                     float miss = (float)GetRandomValue(-15 + difficulty * 3, 15 - difficulty * 3) * DEG2RAD;
                     Vector2 dir = Vector2Normalize(Vector2Subtract(p_center, e_center)); 
+                    dir = Vector2Rotate(dir, miss);
                     Vector2 vel = Vector2Scale(dir, 800.0f);
-                    Vector2Rotate(dir, miss);
+                    
                     vel.y -= 250.0f;
                     arrows.push_back({e_center, vel, true});
                     enemies[i].state = eidle;
@@ -203,7 +209,7 @@ void arrow_physics() {
     float gravity = 600.0f;
     for (int i = (int)arrows.size() - 1; i >= 0; i--){
         arrows[i].vel.y += gravity * ft; 
-        DrawRectangleLines(arrows[i].pos.x + 8, arrows[i].pos.y - 8, 16, 16, RED);
+        if(debug) DrawRectangleLines(arrows[i].pos.x + 8, arrows[i].pos.y - 8, 16, 16, RED);
         entities += 1;
         arrows[i].pos = Vector2Add(arrows[i].pos, Vector2Scale(arrows[i].vel, ft));
         float arrow_rotation = atan2f(arrows[i].vel.y, arrows[i].vel.x) * RAD2DEG + 50;
@@ -227,7 +233,8 @@ void arrow_physics() {
         if(arrows[i].is_enemy){
             DrawTexturePro(enemy_projectile_1, {0,0,32,32}, {arrows[i].pos.x, arrows[i].pos.y, 20, 20}, {24, 24}, arrow_rotation, WHITE);
             if (CheckCollisionRecs({arrows[i].pos.x - 8, arrows[i].pos.y - 8, 16, 16}, player.player)){
-                player.hp -= 34;
+                player.hp -= 22;
+                particles.push_back({1, 0.4, std::to_string(-22), {player.player.x, player.player.y}, 16});
                 arrows.erase(arrows.begin() + i);
                 continue;
             }
@@ -505,6 +512,7 @@ int main(int argc, char* argv[]){
     next_button_h = LoadTexture("Assets/Texture/gui/next_button_h.png");
     restart_button = LoadTexture("Assets/Texture/gui/restart_button.png");
     restart_button_h = LoadTexture("Assets/Texture/gui/restart_button_h.png");
+    win_screen = LoadTexture("Assets/Texture/gui/win_screen.png");\
 
 
 //    NPatchInfo plat4e = {{0.0f, 0.0, (float)plate_button.width, (float)plate_button.height}, 4, 4, 4, 4, NPATCH_NINE_PATCH};
@@ -537,9 +545,7 @@ int main(int argc, char* argv[]){
         //////////////////////////
         BeginDrawing();
         //////////////////////////
-        static float timer = 0;
-        timer += ft;
-        if(timer >= 60) quit = true;
+        
         switch(gameState){
             
             case main_menu: {
@@ -571,7 +577,6 @@ int main(int argc, char* argv[]){
                     load_bow(current_bow);
                     bow1_loaded = true;
                 }
-                
                
                 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
                 enemies_to_win = difficulty / 2;
@@ -587,7 +592,7 @@ int main(int argc, char* argv[]){
                 particle_physics();
                 enemy_processes();
                 
-                
+                if(IsKeyPressed(KEY_F3)) debug = !debug;
                 if (player.hp <= 0) gameState = die;
                 if (enemies_killed > enemies_to_win) gameState = win;
                 if(CheckCollisionPointRec(mouse_pos, {0, 30, 1000, 1000}) and IsMouseButtonPressed(MOUSE_BUTTON_LEFT) and !drag1) joystick = mouse_pos;
@@ -596,7 +601,9 @@ int main(int argc, char* argv[]){
                 if (debug) DrawText(std::to_string(arrows.size()).c_str(), 130, 170, 24, RED);
                 if (debug) DrawText(std::to_string(enemies.size()).c_str(), 130, 190, 24, RED);
                 if (debug) DrawText(std::to_string(angle).c_str(), 130, 150, 24, RED);
-                
+                float x = (200/(enemies_to_win + 1)) * enemies_killed;
+                DrawRectangle((width - 200) / 2, 10, x, 15, GREEN);
+                DrawRectangleLines((width - 200) / 2, 10, 200, 15, WHITE);
                 break;
             }
             case win: {
@@ -611,7 +618,7 @@ int main(int argc, char* argv[]){
                 static anima x22f_1_1 = {2, 0.5};
                 static anima x22f_1_2 = {2, 0.5};
                 static anima x22f_1_3 = {2, 0.5};
-                static anima death_screen_a = {2, 0.4};
+                static anima death_screen_a = {18, 0.2};
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 DrawRectangle(0, 0, width, height, transparent_black);
                 Rectangle d = c_rec(468, 468);
@@ -643,6 +650,7 @@ int main(int argc, char* argv[]){
                 }
                 if(CheckCollisionPointRec(mp, d3)){
                     current_menu = menu_button_h;
+                    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) gameState = main_menu;
                 }
                 else{
                     current_menu  = menu_button;
@@ -650,7 +658,7 @@ int main(int argc, char* argv[]){
                 
                 
 
-                DrawTexturePro(death_screen, death_screen_a.anim(death_screen), d, {0, 0}, 0, WHITE);
+                DrawTexturePro(win_screen, death_screen_a.anim(death_screen), d, {0, 0}, 0, WHITE);
                 DrawTexturePro(current_next, x22f_1_3.anim(current_next), d1, {0, 0}, 0, WHITE);
                 DrawTexturePro(current_restart, x22f_1_2.anim(current_restart), d2, {0, 0}, 0, WHITE);// this is just a place holder for now dw i will add a restart button instead of this one right here.
                 DrawTexturePro(current_menu, x22f_1_1.anim(current_menu), d3, {0, 0}, 0, WHITE);
@@ -660,6 +668,7 @@ int main(int argc, char* argv[]){
                 arrows.clear();
                 enemies.clear();
                 particles.clear();
+                
                 player.hp = 100;
                 gameState = game;
                 enemies_killed = 0;
@@ -693,6 +702,7 @@ int main(int argc, char* argv[]){
                 }
                 if(CheckCollisionPointRec(mp, d3)){
                     current_menu = menu_button_h;
+                    if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) gameState = main_menu; 
                 }
                 else{
                     current_menu  = menu_button;
