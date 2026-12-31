@@ -658,7 +658,7 @@ int main(int argc, char* argv[]){
                 
                 
 
-                DrawTexturePro(win_screen, death_screen_a.anim(death_screen), d, {0, 0}, 0, WHITE);
+                DrawTexturePro(win_screen, death_screen_a.anim(win_screen), d, {0, 0}, 0, WHITE);
                 DrawTexturePro(current_next, x22f_1_3.anim(current_next), d1, {0, 0}, 0, WHITE);
                 DrawTexturePro(current_restart, x22f_1_2.anim(current_restart), d2, {0, 0}, 0, WHITE);// this is just a place holder for now dw i will add a restart button instead of this one right here.
                 DrawTexturePro(current_menu, x22f_1_1.anim(current_menu), d3, {0, 0}, 0, WHITE);
