@@ -25,8 +25,18 @@ struct Arrow  {
 };
 struct block{
     Rectangle rect;
-};
+}; 
+struct Bows {
+    Texture2D bowt;
+    int cost;
+    int damage;
+    const char* properties;
+    const char* name;
+    bool owned;
+    int id;
+    Rectangle shop;
 
+};
 struct anima{
     int frames;
     float speed;
@@ -79,11 +89,15 @@ std::vector<block> lvl1{
 std::vector<Enemy> enemies;
 std::vector<Particle> particles;
 std::vector<Arrow> arrows;
+
+
+
 /////////////////////////////// Textures
 Texture2D bg_sp_sheet;
 Texture2D play_button;
 Texture2D bg_lvl;
 Texture2D plate_button;
+Texture2D plate_button_h;
 Texture2D next_button;
 Texture2D next_button_h;
 Texture2D death_screen;
@@ -96,11 +110,7 @@ Texture2D restart_button;
 Texture2D restart_button_h;
 Texture2D lvlbg_texture;
 Texture2D logo;
-Texture2D bow;
-Texture2D bowA;
-Texture2D bowB;
-Texture2D bowC;
-Texture2D bowD;
+
 Texture2D arrow;
 Texture2D heart;
 Texture2D enemy;
@@ -108,6 +118,25 @@ Texture2D player_idle;
 Texture2D player_aiming;
 Texture2D enemy_projectile_1;
 Texture2D win_screen;
+Texture2D shop_button;
+Texture2D shop_button_h;
+Texture2D shop_bg;
+Font super_joyful;
+
+
+
+///////////////////////////////
+Texture2D bow;
+Texture2D bowA;
+Texture2D bowB;
+Texture2D bowC;
+Texture2D bowD;
+///////////////////////////////
+Texture2D bow1;
+std::vector<Bows> bows{
+    {bow, 0, 35, "Your default weapon.", "Basic Bow", true, 0, {50, 50, 96, 96}},
+    {bow1, 100, 35, "Default attack:\n  Shoots a regular arrow.\nCharged attack:\n  Shoots a regular arrow\n  dealing 200% damage.", "Golden Bow", true, 1,{210, 50, 96, 96}},
+};      
 
 /////////////////////////////// COLORS
 const Color TRANSPARENT_WHITE = {255, 255, 255, 25};
@@ -115,6 +144,9 @@ const Color SDR = {230, 0, 0, 255};
 const Color NRR = {255, 0, 0, 255};
 const Color VDR = {100, 0, 0, 255};
 const Color transparent_black = {0,0,0, 150};
+const Color top_h = {155, 173, 183, 255};
+const Color bottom_h = {40, 40, 40, 255};
+const Color EXTRA_DARK_BLUE = {24 , 34, 82, 255};
 /////////////////////////////// Booleans
 bool quit = false;
 bool dragging = false;
@@ -134,6 +166,7 @@ Vector2 anchor_point = {0.0f, 0.0f};
 Vector2 p_center;
 Vector2 joystick;
 Vector2 mp;
+int balance;
 int current_bow = 0;
 int bow_power = 0;
 int entities = 0;
@@ -146,11 +179,27 @@ int enemies_killed = 0;
 //  Color c = {x, x, x, 255};
 //    return ;
 //} 
-bool DrawHTexturePro(Texture2D texture1, Texture2D texture2, Rectangle src, Rectangle dest, Vector2 origin = {0, 0}, float rotation = 0.0f, Color color = WHITE){
+bool DrawHTexturePro(Texture2D texture1, Texture2D texture2, Rectangle src, Rectangle dest, anima* anim, Vector2 origin = {0, 0}, float rotation = 0.0f, Color color = WHITE){
+
     Vector2 mp = GetMousePosition();
     bool hovering = CheckCollisionPointRec(mp, dest);
-    DrawTexturePro(hovering ? texture2 : texture1, src, dest, origin, rotation, color);
+    DrawTexturePro(hovering ? texture2 : texture1, anim->anim(hovering ? texture2 : texture1), dest, origin, rotation, color);
     if(hovering and IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) return true;
+    else return false;
+}
+//void DrawOutlinedText(const char* text, int posX, int posY, int font_size, Color text_c, int outline_thick, Color outline = BLACK){
+//    DrawText(text, posX - outline_thick, posY - outline_thick, font_size + outline_thick, outline);                                             <---- My Version
+//    DrawText(text, posX, posY, font_size, text_c);
+//}
+
+void DrawOutlinedText(const char* text, int posX, int posY, int font_size, Color text_c, int outline_thick, Color outline = BLACK) {
+    for (int oy = -outline_thick; oy <= outline_thick; oy++) {
+        for (int ox = -outline_thick; ox <= outline_thick; ox++) {
+            if (ox == 0 && oy == 0) continue;                                                                   //ai's version sorry i had to use it
+            DrawText(text, posX + ox, posY + oy, font_size, outline);
+        }
+    }
+    DrawText(text, posX, posY, font_size, text_c);
 }
 void spawn_enemies(int difficulty, int player_damage, int player_health){
     float spawn_rate = 9 - difficulty;
@@ -158,7 +207,7 @@ void spawn_enemies(int difficulty, int player_damage, int player_health){
     int mobcap = difficulty * 4;
     static float timer = 0;
     timer += ft;
-    if(timer > spawn_rate + GetRandomValue(1, 3)){
+    if(timer > spawn_rate + GetRandomValue(2, 5)){
         timer = 0;
         spawned = false;
     }
@@ -247,28 +296,6 @@ void arrow_physics() {
 }
 
 
-void load_bow (int bow_num){
-    switch(bow_num){
-        case 0: {
-            bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
-            bowA = LoadTexture("Assets/Texture/bows/bow1/bowA.png");
-            bowB = LoadTexture("Assets/Texture/bows/bow1/bowB.png");
-            bowC = LoadTexture("Assets/Texture/bows/bow1/bowC.png");
-            bowD = LoadTexture("Assets/Texture/bows/bow1/bowD.png");
-        }
-    }
-}
-void unload_bow (int bow_num){
-    switch(bow_num){
-        case 0: {
-            UnloadTexture(bow);
-            UnloadTexture(bowA);
-            UnloadTexture(bowB);
-            UnloadTexture(bowC);
-            UnloadTexture(bowD);
-        }
-    }
-}
 
 Rectangle c_rec(int width, int height){return {(960 - width) /2, (540 - height) / 2, width, height};}
 struct move {
@@ -329,7 +356,8 @@ enum Gamestate{
     game,
     restart,
     die,
-    win
+    win,
+    shop
 };
 Gamestate gameState;
 
@@ -465,7 +493,7 @@ void particle_physics() {
                 particles[i].timer += ft;
                 if(particles[i].timer > particles[i].lifespan){
                     particles.erase(particles.begin() + i);
-                }
+             }
                 else{
                     particles[i].pos.y -= 30.0f * ft;
                     float x = 1.0f - (particles[i].timer / particles[i].lifespan) * 255;
@@ -507,15 +535,24 @@ int main(int argc, char* argv[]){
     player_idle = LoadTexture("Assets/Texture/entities/player/player_idle.png");
     player_aiming = LoadTexture("Assets/Texture/entities/player/player_aiming.png");
     plate_button = LoadTexture("Assets/Texture/gui/plate_button.png");
+    plate_button_h = LoadTexture("Assets/Texture/gui/plate_button_h.png");
     death_screen = LoadTexture("Assets/Texture/gui/death_screen.png");
     next_button = LoadTexture("Assets/Texture/gui/next_button.png");
     next_button_h = LoadTexture("Assets/Texture/gui/next_button_h.png");
     restart_button = LoadTexture("Assets/Texture/gui/restart_button.png");
     restart_button_h = LoadTexture("Assets/Texture/gui/restart_button_h.png");
-    win_screen = LoadTexture("Assets/Texture/gui/win_screen.png");\
-
-
-//    NPatchInfo plat4e = {{0.0f, 0.0, (float)plate_button.width, (float)plate_button.height}, 4, 4, 4, 4, NPATCH_NINE_PATCH};
+    win_screen = LoadTexture("Assets/Texture/gui/win_screen.png");
+    shop_button = LoadTexture("Assets/Texture/gui/shop_button.png");
+    shop_button_h = LoadTexture("Assets/Texture/gui/shop_button_h.png");
+    shop_bg = LoadTexture("Assets/Texture/gui/shop_bg.png");
+    bow = LoadTexture("Assets/Texture/bows/bow1/bow.png");
+    bow1 = LoadTexture("Assets/Texture/bows/bow2/bow.png");
+    bowA = LoadTexture("Assets/Texture/bows/bow1/bowA.png");
+    bowB = LoadTexture("Assets/Texture/bows/bow1/bowB.png");
+    bowC = LoadTexture("Assets/Texture/bows/bow1/bowC.png");
+    bowD = LoadTexture("Assets/Texture/bows/bow1/bowD.png");
+    super_joyful = LoadFont("Assets/fonts/SuperJoyful-lxwPq.ttf");
+    //    NPatchInfo plat4e = {{0.0f, 0.0, (float)plate_button.width, (float)plate_button.height}, 4, 4, 4, 4, NPATCH_NINE_PATCH};
     //SetTextureWrap(plate_button, TEXTURE_WRAP_REPEAT);
     Rectangle play_button_rect = {500, 250, 64, 64};
     Rectangle quit_button_rect = {350, 250, 64, 64};
@@ -533,7 +570,10 @@ int main(int argc, char* argv[]){
     anima x2f_1_2 = {2, 0.5};
     anima x2f_1_3 = {2, 0.5};
     anima x2f_1_4 = {2, 0.5};
+    anima x2f_1_5 = {2, 0.5};
     
+    bows[1].bowt = LoadTexture("Assets/Texture/bows/bow2/bow.png");
+    bows[0].bowt = LoadTexture("Assets/Texture/bows/bow1/bow.png");
     //////////////////////////////MAIN LOOP//////////////////////////////////
     while(!WindowShouldClose() and !quit){
         ////////////////////////// Repeating variables
@@ -549,10 +589,7 @@ int main(int argc, char* argv[]){
         switch(gameState){
             
             case main_menu: {
-                if(bow1_loaded){
-                    unload_bow(current_bow);
-                    bow1_loaded = false;
-                }
+                
                 ClearBackground(BLACK);
                 Texture2D current_quit = hovered(mouse_pos, quit_button_rect) ? quit_button_h : quit_button;
                 Texture2D current_play = hovered(mouse_pos, play_button_rect) ? play_button_h : play_button;
@@ -564,6 +601,7 @@ int main(int argc, char* argv[]){
                 logor.y = mm_logo.update();
                 
                 DrawTexturePro(bg_sp_sheet, x2f_1_1.anim(bg_sp_sheet), {0, 0, width, height}, {0, 0}, 0, WHITE);
+                if(DrawHTexturePro(shop_button, shop_button_h, {}, {860, 440, 64, 64}, &x2f_1_5)) gameState = shop;
                 DrawTexturePro(current_play, x2f_1_2.anim(current_play), play_button_rect, {0, 0}, 0, WHITE);
                 if(hovered(mouse_pos, play_button_rect) and left_click) gameState = restart;
                 DrawTexturePro(current_menu, x2f_1_3.anim(current_menu), menu_button_rect, {0, 0}, 0, WHITE);
@@ -573,10 +611,7 @@ int main(int argc, char* argv[]){
                 break;
             }
             case game: {
-                if(!bow1_loaded){
-                    load_bow(current_bow);
-                    bow1_loaded = true;
-                }
+                
                
                 p_center = {player.player.x + player.player.width / 2.0f, player.player.y + player.player.width / 2.0f};
                 enemies_to_win = difficulty / 2;
@@ -618,7 +653,7 @@ int main(int argc, char* argv[]){
                 static anima x22f_1_1 = {2, 0.5};
                 static anima x22f_1_2 = {2, 0.5};
                 static anima x22f_1_3 = {2, 0.5};
-                static anima death_screen_a = {18, 0.2};
+                static anima death_screen_a = {18, 0.1};
                 DrawTexturePro(bg_lvl, {0, 0, 160, 90}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
                 DrawRectangle(0, 0, width, height, transparent_black);
                 Rectangle d = c_rec(468, 468);
@@ -635,7 +670,7 @@ int main(int argc, char* argv[]){
                     current_next = next_button_h;
                     if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT)){
                         gameState = restart;
-                        difficulty += 1;
+                        difficulty += 0.5;
                     }
                 }
                 else{
@@ -713,6 +748,21 @@ int main(int argc, char* argv[]){
                 DrawTexturePro(death_screen, death_screen_a.anim(death_screen), d, {0, 0}, 0, WHITE);
                 DrawTexturePro(current_restart, x22f_1_2.anim(current_restart), d2, {0, 0}, 0, WHITE);// this is just a place holder for now dw i will add a restart button instead of this one right here.
                 DrawTexturePro(current_menu, x22f_1_1.anim(current_menu), d3, {0, 0}, 0, WHITE);
+                break;
+            }
+            case shop: {
+                DrawTexturePro(shop_bg, {0, 0, 240, 135}, {0, 0, 960, 540}, {0, 0}, 0, WHITE);
+                DrawRectangle(515, 245, 410, 210, BLACK);
+                DrawRectangle(520, 250, 400, 200, EXTRA_DARK_BLUE);
+                anima animaa = {1, 1};
+                DrawLineEx({480, 0}, {480, 540}, 4, top_h);
+                static int selected_item = -1;
+                for(int i = (int)bows.size() - 1; i >= 0; i--){
+                    if (DrawHTexturePro(plate_button, plate_button_h, {0, 0, 16, 16}, {bows[i].shop}, &animaa))selected_item = bows[i].id;
+                    DrawTexturePro(bows[i].bowt, {0, 0, 32, 32}, {bows[i].shop.x + 16, bows[i].shop.y + 16, 64, 64}, {0, 0}, 0, WHITE);
+                    
+                }
+                if(selected_item != -1) DrawTextPro(super_joyful, bows[selected_item].properties, {525, 270}, {0, 0}, 0, 24, 2.0f, WHITE);
                 break;
             }
         };
